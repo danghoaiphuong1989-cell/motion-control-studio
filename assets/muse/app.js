@@ -4,7 +4,7 @@ const statusName={ready:'Sẵn sàng',unverified:'Chưa xác minh',limited:'Bị
 const statusText={ready:'Có thể nhận tác vụ mô phỏng khi bật nhận việc.',unverified:'Chưa xác minh trạng thái. Đăng nhập thủ công hoặc chỉnh trạng thái demo.',limited:'Tạm dừng nhận việc. Không tự chuyển tác vụ sang tài khoản khác.',offline:'Tài khoản đang ngoại tuyến trong dữ liệu demo.'};
 const taskName={queued:'Đang chờ',running:'Đang chạy',done:'Hoàn tất',cancelled:'Đã hủy',interrupted:'Gián đoạn'};
 const kinds={image:'Ảnh',text:'Chữ',video:'Video'};
-let state={accounts:[],tasks:[],paused:true,browser_open:[],browser_errors:[]}, activeTab='accounts', loading=false, busy=0, toastTimer, onSubmit;
+let state={accounts:[],tasks:[],paused:true,browser_open:[],browser_errors:[]}, activeTab='accounts', loading=null, busy=0, toastTimer, onSubmit;
 const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const esc=escapeHtml;
 function notify(message,error=false){const el=$('toast');el.textContent=message;el.className=error?'error':'';el.hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,4500)}
@@ -15,10 +15,22 @@ async function api(name,...args){
     method:snapshot?'GET':'POST',headers:{'X-Muse-Local':'1','Content-Type':'application/json'},
     ...(snapshot?{}:{body:JSON.stringify({action:name,args})}),cache:'no-store'
   });
-  const r=await response.json();
+  let r;try{r=await response.json()}catch{throw Error('Server không trả dữ liệu Muse (HTTP '+response.status+'). Hãy tắt app, chạy lại run.bat và làm mới trang.')}
   if(!response.ok||!r.ok)throw Error(r.error||'Không kết nối được máy chủ local.');return r.data
 }
-async function action(name,args=[],message='Đã lưu.'){busy++;try{const data=await api(name,...args);if(message)notify(typeof message==='function'?message(data):message);return true}catch(e){notify(e.message,true);return false}finally{busy--;await refresh(true)}}
+function resultMessage(msg,error=false){const el=$('entryResult');el.textContent=msg;el.className=error?'error':'';el.hidden=false}
+function modalError(msg){$('modalError').textContent=msg;$('modalError').hidden=!msg}
+function showActionError(msg){if($('modal').open)modalError(msg);resultMessage(msg,true);notify(msg,true)}
+async function action(name,args=[],message='Đã lưu.'){
+ busy++;
+ try{
+   const data=await api(name,...args);
+   if(['add','import_file','seed'].includes(name)){$('search').value='';$('filter').value=''}
+   if(message){const msg=typeof message==='function'?message(data):message;resultMessage(msg);notify(msg)}
+   return true
+ }catch(e){showActionError(e.message);return false}
+ finally{busy--;await refresh(true)}
+}
 const count=(k)=>state.tasks.filter(t=>t.state===k).length;
 function progress(used,total,extra=false){return '<div class="bar"><div class="fill '+(extra?'extra':'')+'" style="width:'+Math.max(0,Math.min(100,total?used/total*100:0))+'%"></div></div>'}
 function options(n,v){return Array.from({length:n},(_,i)=>'<option value="'+(i+1)+'" '+(v===i+1?'selected':'')+'>'+(i+1)+'</option>').join('')}
@@ -46,13 +58,31 @@ function render(force=false){
  $('browserSetup').hidden=state.playwright_available!==false;
  if(force||!$('cards').contains(document.activeElement))renderCards();renderTasks();
 }
-async function refresh(force=false){if(loading||busy)return;loading=true;try{state=await api('snapshot');render(force)}catch(e){if(force)notify(e.message,true)}finally{loading=false}}
-function modal(title,html,submit,fn){$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('submitModal').textContent=submit;onSubmit=fn;$('modal').showModal()}
+async function refresh(force=false){
+ if(busy)return;
+ if(loading){if(!force)return;await loading;if(loading)await loading}
+ const request=(async()=>{
+   const status=$('connectionStatus');
+   try{state=await api('snapshot');render(force);status.textContent='Đã kết nối SQLite · '+state.accounts.length+' tài khoản';status.className='connected'}
+   catch(e){status.textContent='Không kết nối được: '+e.message;status.className='error';if(force)notify(e.message,true)}
+ })();
+ loading=request;
+ try{await request}finally{if(loading===request)loading=null}
+}
+function modal(title,html,submit,fn){modalError('');$('modalTitle').textContent=title;$('modalBody').innerHTML=html;$('submitModal').textContent=submit;onSubmit=fn;$('modal').showModal()}
 function closeModal(){$('modal').close()}
 $('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;
-$('modalForm').onsubmit=async e=>{e.preventDefault();$('submitModal').disabled=true;try{if(await onSubmit())closeModal()}catch(err){notify(err.message,true)}finally{$('submitModal').disabled=false}};
+$('modalForm').onsubmit=async e=>{e.preventDefault();$('submitModal').disabled=true;modalError('');try{if(await onSubmit())closeModal()}catch(err){showActionError(err.message)}finally{$('submitModal').disabled=false}};
 $('search').oninput=renderCards;$('filter').onchange=renderCards;
 for(const btn of document.querySelectorAll('.tab'))btn.onclick=()=>{activeTab=btn.dataset.tab;for(const b of document.querySelectorAll('.tab'))b.classList.toggle('active',b===btn);$('accounts').hidden=activeTab!=='accounts';$('tasks').hidden=activeTab!=='tasks';render(true)};
+$('accountForm').onsubmit=async e=>{
+ e.preventDefault();const field=$('accountName'),name=field.value.trim();
+ if(!name){resultMessage('Hãy nhập tên hoặc email tài khoản.',true);field.focus();return}
+ $('addOne').disabled=true;
+ try{if(await action('add',[[name]],r=>r.added?'Đã thêm tài khoản '+name+'.':'Tài khoản này đã có trong danh sách.'))field.value=''}
+ finally{$('addOne').disabled=false;field.focus()}
+};
+$('retryConnection').onclick=()=>refresh(true);
 $('seed').onclick=()=>action('seed',[],'Đã nạp dữ liệu mẫu.');
 $('checkAll').onclick=()=>action('check',[],'Đã cập nhật thời điểm kiểm tra demo (không xác minh Muse).');
 $('import').onclick=()=>$('importInput').click();

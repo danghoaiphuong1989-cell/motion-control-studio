@@ -1,4 +1,4 @@
-# Muse Account Manager — module demo (Motion Control Studio v1.2.8)
+# Muse Account Manager — module demo (Motion Control Studio v1.2.9)
 
 ## Cách dùng
 1. Chạy `run.bat` ở thư mục Motion Control Studio (như cũ).
@@ -26,3 +26,6 @@ Không có API Muse thật, không gửi prompt hoặc upload clip lên Muse, kh
 
 ## Cập nhật GitHub đúng cách
 Đưa thư mục `assets/muse/` đầy đủ, `index.html`, `server.py`, `version.json`, `README.md` lên repo hiện tại. Module đặt trong assets để tương thích với bộ cập nhật v1.2.7 vốn chỉ tải các file và thư mục nằm trong danh sách quản lý. Khi đã commit/push, kiểm tra phiên bản cập nhật trong app (1.2.8 là số dựa trên ZIP 1.2.7; nếu repo đã có phiên bản mới hơn thì merge và tăng version phù hợp). Không đưa lên GitHub dữ liệu cá nhân, token, cookies, video, hoặc file API key. Xem hướng dẫn cài đặt thay thế thủ công ở README gốc.
+
+## Khắc phục nhập tài khoản (v1.2.9)
+Nhập email hoặc tên vào ô Thêm một tài khoản Muse, bấm + Thêm tài khoản. Xem thông báo ngay dưới ô nhập. Nếu báo lỗi kết nối, tắt server, chạy lại run.bat, mở trang rồi Ctrl+F5. Có thể chọn Mở riêng để mở module trong tab mới. Không nhập mật khẩu; đăng nhập thật chỉ qua cửa sổ trình duyệt riêng.

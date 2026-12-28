@@ -82,9 +82,10 @@ class HTTPTest(unittest.TestCase):
                         if request("/api/health")[0]==200: break
                     except OSError:
                         time.sleep(.1)
-                self.assertEqual(json.loads(get("/api/health"))["version"],"1.2.8")
+                self.assertEqual(json.loads(get("/api/health"))["version"],json.loads((ROOT/"version.json").read_text())["version"])
                 self.assertIn(b'id="openMuse"',get("/"))
-                self.assertIn(b'id="cards"',get("/assets/muse/index.html"))
+                self.assertIn(b'id="accountForm"',get("/assets/muse/index.html"))
+                self.assertIn(b'id="modalError"',get("/assets/muse/index.html"))
                 self.assertIn(b"/api/muse/snapshot",get("/assets/muse/app.js"))
                 self.assertIn("jobs",json.loads(get("/api/jobs")))
                 self.assertEqual(request("/api/muse/snapshot",headers={})[0],403)
