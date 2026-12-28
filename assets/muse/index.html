@@ -2,22 +2,23 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Muse Account Manager</title><link rel="stylesheet" href="style.css?v=1.2.10">
-<script src="account-import.js?v=1.2.10" defer></script>
-<script src="app.js?v=1.2.10" defer></script>
+<title>Muse Account Manager</title><link rel="stylesheet" href="style.css?v=1.2.11">
+<script src="account-import.js?v=1.2.11" defer></script>
+<script src="app.js?v=1.2.11" defer></script>
 </head>
 <body>
-<header class="topbar"><div class="brand"><div class="mark">M</div><div><strong>Quản lý tài khoản Muse</strong><small>Module cục bộ</small></div></div><span class="mode">● Chế độ mô phỏng</span></header>
+<header class="topbar"><div class="brand"><div class="mark">M</div><div><strong>Quản lý tài khoản Muse</strong><small>Module cục bộ</small></div></div><span class="mode" id="modeLabel">● Quản lý demo</span></header>
 <main>
-<section class="heading"><div><h1>Tài khoản Muse</h1><p>Quản lý profile trình duyệt và tác vụ demo trên máy tính.</p><p id="browserSetup" hidden>Để đăng nhập thủ công, cài Playwright bằng assets/muse/install-browser.bat.</p></div><button id="seed" class="secondary">Nạp dữ liệu mẫu</button></section>
+<section class="heading"><div><h1>Tài khoản Muse</h1><p>Quản lý tài khoản và mở Muse Code chính thức để tạo ảnh/video thật.</p><p id="browserSetup" hidden>Để đăng nhập thủ công, cài Playwright bằng assets/muse/install-browser.bat.</p></div><button id="seed" class="secondary">Nạp dữ liệu mẫu</button></section>
 <section class="stats">
 <article><span>Tổng tài khoản</span><strong id="total">0</strong></article>
 <article><span>Sẵn sàng nhận việc</span><strong id="ready" class="green">0</strong></article>
 <article><span>Đang chạy</span><strong id="running">0</strong></article>
 <article><span>Đang chờ</span><strong id="queued">0</strong></article>
 </section>
-<div class="tabs"><button class="tab active" data-tab="accounts">Tài khoản <span id="accountCount"></span></button><button class="tab" data-tab="tasks">Hàng đợi tác vụ <span id="taskCount"></span></button></div>
+<div class="tabs"><button class="tab active" data-tab="accounts">Tài khoản <span id="accountCount"></span></button><button class="tab" data-tab="tasks">Hàng đợi tác vụ <span id="taskCount"></span></button><button class="tab live-tab" data-tab="live">Chạy thật · Muse Code</button></div>
 <section id="accounts">
+<div class="live-intro"><div><strong>Có tài khoản Muse nhưng không có API key?</strong><p>Đăng nhập qua Muse Code chính thức của Meta và tự gửi prompt. Tài khoản phải có quyền dùng model.</p></div><button id="gotoLive" class="primary">Chạy thật qua Muse Code</button></div>
 <div class="account-entry">
   <form id="accountForm">
     <label for="accountName">Thêm một tài khoản Muse</label>
@@ -34,11 +35,38 @@
 </div>
 <div id="cards" class="cards"></div>
 </section>
+<section id="live" hidden>
+<div class="live-header">
+  <div><h2>Chạy thật qua Muse Code</h2><p>Phiên chính thức của Meta — đăng nhập trình duyệt, tạo ảnh/video và lưu file trên máy.</p></div>
+  <button id="checkLive" class="secondary">Kiểm tra cài đặt</button>
+</div>
+<div class="live-panel">
+  <h3>1. Kết nối tài khoản</h3>
+  <p id="liveStatus" role="status">Đang kiểm tra Muse Code trên máy…</p>
+  <p>Chọn đăng nhập qua trình duyệt khi Muse Code mở lần đầu, hoặc gõ <code>/login</code>. Chỉ dùng tài khoản bạn sở hữu và xác nhận đúng gói/quyền sử dụng trong CLI; Studio không biết hoặc kiểm tra phiên đăng nhập.</p>
+  <div class="live-links"><a href="https://dev.meta.ai/docs/muse-code" target="_blank" rel="noopener noreferrer">Hướng dẫn cài đặt chính thức</a><a href="https://dev.meta.ai/docs/muse-code/video-generation" target="_blank" rel="noopener noreferrer">Hướng dẫn tạo video</a></div>
+  <div class="install-box" id="liveInstall" hidden><p>Mở PowerShell và chạy lệnh cài chính thức của Meta sau khi đọc hướng dẫn, rồi khởi động lại Studio.</p><div class="entry-row"><code id="installCommand">irm https://dev.meta.ai/install.ps1 | iex</code><button id="copyInstall" class="secondary">Sao chép</button></div></div>
+</div>
+<div class="live-panel">
+  <h3>2. Chuẩn bị tác vụ thật</h3>
+  <form id="liveForm">
+    <label for="liveKind">Loại kết quả</label>
+    <select id="liveKind"><option value="video">Video (Muse Video)</option><option value="image">Ảnh (Muse Image)</option></select>
+    <label for="livePrompt">Mô tả nội dung</label>
+    <textarea id="livePrompt" rows="4" maxlength="4000" required placeholder="Mô tả ảnh hoặc video bạn muốn tạo..."></textarea>
+    <p>Studio mở terminal tương tác và tạo thư mục riêng cho tác vụ. Sao chép prompt vào Muse Code rồi tự gửi; có thể tiêu hao hạn mức hoặc phát sinh phí tùy gói. Không tự chạy hàng loạt hoặc đổi tài khoản.</p>
+    <button type="submit" id="prepareLive" class="primary">Chuẩn bị thư mục &amp; prompt</button>
+  </form>
+  <p id="liveResult" role="status" hidden></p>
+</div>
+<div class="live-header"><div><h3>3. Tác vụ thật và file kết quả</h3><p>Chỉ hiển thị file thực sự có trong thư mục tác vụ. Kiểm tra sau khi CLI tạo xong.</p></div><button id="refreshLiveJobs" class="secondary">Làm mới kết quả</button></div>
+<div id="liveJobs" class="live-jobs"></div>
+</section>
 <section id="tasks" hidden>
 <div class="queuebar"><div><h2>Hàng đợi cục bộ</h2><p id="queueState"></p></div><button id="pause" class="secondary"></button><button id="newTask" class="primary">+ Tạo tác vụ</button></div>
 <div class="tableWrap"><table><thead><tr><th>Tác vụ</th><th>Tài khoản</th><th>Quota</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="taskRows"></tbody></table></div>
 </section>
-<footer><span>SQLite lưu trên máy • Không có kết nối API Muse</span><span id="dataPath"></span></footer>
+<footer><span>SQLite lưu trên máy • Muse Code tương tác, không gọi API riêng</span><span id="dataPath"></span></footer>
 </main>
 <dialog id="modal"><form id="modalForm"><div class="modalhead"><h2 id="modalTitle"></h2><button type="button" id="closeModal" class="plain" aria-label="Đóng">×</button></div><div id="modalBody"></div><p id="modalError" role="alert" hidden></p><div class="modalfoot"><button type="button" id="cancelModal" class="secondary">Hủy</button><button id="submitModal" class="primary" type="submit">Lưu</button></div></form></dialog>
 <div id="toast" role="status" hidden></div>

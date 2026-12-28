@@ -38,6 +38,35 @@ class ServiceTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 s.manager.add(["not-email|dummy|dummy"])
 
+    def test_live_prepares_and_exports_only_existing_media(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            s=MuseService(root/"private",root/"outputs")
+            job=s.dispatch("live_create",["video","Cảnh vườn hoa"])
+            self.assertIn("result.mp4",job["prompt"])
+            self.assertEqual(s.dispatch("live_jobs",[])[0]["files"],[])
+            folder=Path(job["folder"])
+            (folder/"result.mp4").write_bytes(b"test-media-placeholder")
+            (folder/"private.txt").write_text("private")
+            self.assertEqual([x["name"] for x in s.dispatch("live_jobs",[])[0]["files"]],["result.mp4"])
+            result=s.dispatch("live_export",[job["id"],"result.mp4"])
+            self.assertEqual((root/result["path"]).read_bytes(),b"test-media-placeholder")
+            for filename in ("../private.txt","private.txt","not-existing.mp4"):
+                with self.assertRaises(ValueError):
+                    s.dispatch("live_export",[job["id"],filename])
+            with self.assertRaises(ValueError):
+                s.dispatch("live_folder",["../outside"])
+
+    def test_legacy_account_label_sanitized(self):
+        with tempfile.TemporaryDirectory() as d:
+            s=MuseService(d)
+            with s.manager.db() as db:
+                db.execute("INSERT INTO accounts(id,name,created) VALUES(?,?,?)",
+                    ("legacy-test","test@example.com|fake-old-secret|cookie=fake",time.time()))
+            rows=MuseService(d).snapshot()["accounts"]
+            self.assertEqual(rows[0]["name"],"test@example.com")
+            self.assertEqual(rows[0]["status"],"unverified")
+
     def test_no_switch_and_quota(self):
         with tempfile.TemporaryDirectory() as d:
             s=MuseService(d)
@@ -98,6 +127,7 @@ class HTTPTest(unittest.TestCase):
                 self.assertIn(b'id="openMuse"',get("/"))
                 self.assertIn(b'id="accountForm"',get("/assets/muse/index.html"))
                 self.assertIn(b'id="modalError"',get("/assets/muse/index.html"))
+                self.assertIn(b'id="liveForm"',get("/assets/muse/index.html"))
                 self.assertIn(b"/api/muse/snapshot",get("/assets/muse/app.js"))
                 self.assertIn("jobs",json.loads(get("/api/jobs")))
                 self.assertEqual(request("/api/muse/snapshot",headers={})[0],403)

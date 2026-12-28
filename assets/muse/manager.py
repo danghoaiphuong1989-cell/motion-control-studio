@@ -36,6 +36,15 @@ class Manager:
             );
             CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
             """)
+            # Earlier releases could store a pasted credential-bearing row as a label.
+            # Preserve its account ID and jobs while removing the sensitive suffix.
+            db.execute("PRAGMA secure_delete=ON")
+            for row in db.execute("SELECT id,name FROM accounts WHERE instr(name,'|')>0").fetchall():
+                candidate = row["name"].split("|",1)[0].strip().strip('"').strip()
+                valid = bool(re.fullmatch(r'[^\s@|;,="<>]+@[^\s@|;,="<>]+\.[^\s@|;,="<>]+',candidate)) and len(candidate)<=200
+                if not valid or db.execute("SELECT 1 FROM accounts WHERE name=? AND id<>?", (candidate,row["id"])).fetchone():
+                    candidate = "Tài khoản cũ cần kiểm tra " + row["id"]
+                db.execute("UPDATE accounts SET name=?,status='unverified',accept=0 WHERE id=?", (candidate,row["id"]))
             db.execute("UPDATE tasks SET state='interrupted', finished=?, message='Ứng dụng đã đóng; không tự chạy lại.' WHERE state='running'", (time.time(),))
             db.execute("INSERT OR REPLACE INTO settings VALUES('paused','1')")
 

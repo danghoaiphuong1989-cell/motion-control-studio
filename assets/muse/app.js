@@ -47,7 +47,7 @@ function card(a){
     <div class="meta">Còn ${a.quota+a.extra-a.used} đơn vị • Không tự đặt lại</div></div>
     <div class="config"><label>Luồng ảnh / chữ<select data-field="image_threads">${options(10,a.image_threads)}</select></label><label>Luồng video<select data-field="video_threads">${options(3,a.video_threads)}</select></label></div>
     <div class="actions"><button data-act="login" ${browser?'disabled':''} class="secondary">${browser?'Đang mở Chrome':'Đăng nhập'}</button><button data-act="check">Kiểm tra</button><button data-act="edit">Cài đặt</button></div>
-    <div class="bottom-actions"><span class="meta">${a.checked?'Kiểm tra: '+esc(a.checked):'Chưa kiểm tra'}</span><button data-act="copy">Sao chép</button><button class="danger" data-act="delete">Xóa</button></div>
+    <button class="secondary" data-act="live">Chạy thật qua Muse Code</button><div class="bottom-actions"><span class="meta">${a.checked?'Kiểm tra: '+esc(a.checked):'Chưa kiểm tra'}</span><button data-act="copy">Sao chép</button><button class="danger" data-act="delete">Xóa</button></div>
   </article>`
 }
 function renderCards(){const q=$('search').value.toLowerCase(), f=$('filter').value;const rows=state.accounts.filter(a=>(!f||a.status===f)&&(a.name+' '+a.note).toLowerCase().includes(q));$('cards').innerHTML=rows.length?rows.map(card).join(''):'<div class="empty"><strong>Không có tài khoản</strong>Thêm tài khoản mới hoặc nạp dữ liệu mẫu để thử.</div>'}
@@ -74,7 +74,14 @@ function closeModal(){$('modal').close()}
 $('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;
 $('modalForm').onsubmit=async e=>{e.preventDefault();$('submitModal').disabled=true;modalError('');try{if(await onSubmit())closeModal()}catch(err){showActionError(err.message)}finally{$('submitModal').disabled=false}};
 $('search').oninput=renderCards;$('filter').onchange=renderCards;
-for(const btn of document.querySelectorAll('.tab'))btn.onclick=()=>{activeTab=btn.dataset.tab;for(const b of document.querySelectorAll('.tab'))b.classList.toggle('active',b===btn);$('accounts').hidden=activeTab!=='accounts';$('tasks').hidden=activeTab!=='tasks';render(true)};
+function switchTab(tab){
+ activeTab=tab;for(const b of document.querySelectorAll('.tab'))b.classList.toggle('active',b.dataset.tab===tab);
+ for(const id of ['accounts','tasks','live'])$(id).hidden=tab!==id;
+ $('modeLabel').textContent=tab==='live'?'● Chạy thật qua Muse Code':'● Quản lý demo';
+ if(tab==='live')refreshLive();else render(true)
+}
+for(const btn of document.querySelectorAll('.tab'))btn.onclick=()=>switchTab(btn.dataset.tab);
+$('gotoLive').onclick=()=>switchTab('live');
 function importSummary(r,parsed){
  return 'Đã thêm '+r.added+'; trùng '+(r.skipped+parsed.duplicates)+'; dòng lỗi '+parsed.invalid+
  (parsed.discarded?'; đã bỏ trường mật khẩu/mã/cookie ở '+parsed.discarded+' dòng.':'.')
@@ -118,6 +125,7 @@ $('bulk').onclick=()=>modal('Thêm tài khoản hàng loạt','<p>Mỗi dòng m�
 });
 $('cards').onchange=e=>{const field=e.target.dataset.field;if(!field)return;const id=e.target.closest('.card').dataset.id;const value=field==='note'?e.target.value:field==='accept'?Number(e.target.checked):Number(e.target.value);action('update',[id,{[field]:value}],null)};
 $('cards').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=state.accounts.find(x=>x.id===b.closest('.card').dataset.id);if(!a)return;switch(b.dataset.act){
+ case 'live':switchTab('live');liveMessage('Hãy xác nhận đúng tài khoản của bạn trong Muse Code. Studio không tự đăng nhập theo thẻ.');break;
  case 'check':action('check',[a.id],'Đã cập nhật thời điểm kiểm tra demo.');break;
  case 'copy':action('copy',[a.name],'Đã sao chép tên tài khoản.');break;
  case 'delete':modal('Xóa tài khoản','<p>Xóa '+esc(a.name)+' và lịch sử tác vụ? Thư mục profile trình duyệt vẫn giữ trên máy; xóa thủ công nếu cần.</p>','Xóa',()=>action('delete',[a.id],'Đã xóa tài khoản.'));break;
@@ -127,4 +135,48 @@ $('cards').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b)return
 $('pause').onclick=()=>action('pause',[!state.paused],state.paused?'Đã bắt đầu hàng đợi demo.':'Đã tạm dừng nhận tác vụ mới.');
 $('newTask').onclick=()=>{if(!state.accounts.length){notify('Hãy thêm tài khoản trước.',true);return}modal('Tạo tác vụ mô phỏng','<label>Tài khoản<select id="targetAccount">'+state.accounts.map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('')+'</select></label><label>Loại tác vụ<select id="kind"><option value="image">Ảnh (3 đơn vị)</option><option value="text">Chữ (1 đơn vị)</option><option value="video">Video (12 đơn vị)</option></select></label><label>Mô tả<textarea id="prompt" required maxlength="4000" rows="4" placeholder="Nội dung mô phỏng..."></textarea></label><p>Tác vụ chạy cục bộ và không gọi Muse. Tài khoản do bạn chọn sẽ không tự thay đổi.</p>','Thêm vào hàng đợi',()=>action('enqueue',[$('targetAccount').value,$('kind').value,$('prompt').value],'Đã thêm tác vụ.'))};
 $('taskRows').onclick=e=>{const b=e.target.closest('[data-cancel]');if(b)action('cancel',[b.dataset.cancel],'Đã hủy tác vụ.')};
+let liveJobs=[];
+function liveMessage(message,error=false){
+ const el=$('liveResult');el.textContent=message;el.className=error?'error':'';el.hidden=false;notify(message,error)
+}
+function renderLiveJobs(){
+ $('liveJobs').innerHTML=liveJobs.length?liveJobs.map(j=>`<article class="live-job" data-job="${esc(j.id)}">
+ <h4>${j.kind==='video'?'Video':'Ảnh'} · ${j.files.length?'Có file kết quả':'Đang chờ tạo trong Muse Code'}</h4>
+ <small>${esc(j.folder)}</small>
+ <textarea rows="3" readonly>${esc(j.prompt)}</textarea>
+ <div class="toolbar"><button data-live="copy" class="secondary">Sao chép prompt</button><button data-live="launch" class="primary">Mở Muse Code / Đăng nhập</button><button data-live="folder" class="secondary">Mở thư mục</button></div>
+ <div>${j.files.length?j.files.map(f=>`<div class="live-file"><span>${esc(f.name)} · ${(f.bytes/1048576).toFixed(2)} MB</span><button class="secondary" data-live="export" data-file="${esc(f.name)}">Xuất vào Studio</button></div>`).join(''):'<p>Chưa có ảnh/video. Sau khi tạo xong, bấm Làm mới kết quả.</p>'}</div>
+ </article>`).join(''):'<div class="empty">Chưa có tác vụ thật. Hãy chuẩn bị prompt ở trên.</div>';
+}
+async function refreshLive(){
+ try{
+   const status=await api('live_status');
+   $('liveStatus').textContent=!status.windows?'Chức năng mở CLI tự động hỗ trợ Windows.':status.installed?(status.terminal_open?'Muse Code đang mở.':'Đã tìm thấy Muse Code. Hãy xác nhận phiên đăng nhập trong terminal.'):'Chưa tìm thấy Muse Code. Cài đặt theo hướng dẫn của Meta.';
+   if(status.environment_api_key)$('liveStatus').textContent+=' Có META_API_KEY trong môi trường; hãy bỏ key khỏi phiên chạy Studio nếu cần dùng đăng nhập trình duyệt.';
+   $('liveInstall').hidden=status.installed||!status.windows;
+   liveJobs=await api('live_jobs');renderLiveJobs()
+ }catch(e){liveMessage('Không kiểm tra được: '+e.message,true)}
+}
+$('checkLive').onclick=refreshLive;$('refreshLiveJobs').onclick=refreshLive;
+$('copyInstall').onclick=async()=>{try{await navigator.clipboard.writeText($('installCommand').textContent);liveMessage('Đã sao chép lệnh cài đặt chính thức.')}catch(e){liveMessage('Không sao chép được; hãy chọn văn bản để sao chép.',true)}};
+$('liveForm').onsubmit=async e=>{
+ e.preventDefault();$('prepareLive').disabled=true;
+ try{await api('live_create',$('liveKind').value,$('livePrompt').value.trim());$('livePrompt').value='';await refreshLive();liveMessage('Đã chuẩn bị. Bấm Sao chép prompt và Mở Muse Code, tự đăng nhập rồi gửi prompt trong terminal.')}
+ catch(e){liveMessage(e.message,true)}finally{$('prepareLive').disabled=false}
+};
+$('liveJobs').onclick=async e=>{
+ const b=e.target.closest('[data-live]');if(!b)return;
+ const job=liveJobs.find(j=>j.id===b.closest('[data-job]').dataset.job);if(!job)return;
+ b.disabled=true;
+ try{
+   switch(b.dataset.live){
+   case 'copy':await navigator.clipboard.writeText(job.prompt);liveMessage('Đã sao chép prompt. Dán vào Muse Code và kiểm tra trước khi gửi.');break;
+   case 'launch':await api('live_launch',job.id);liveMessage('Đã yêu cầu mở Muse Code. Đăng nhập qua trình duyệt nếu cần, xác nhận tài khoản và gói sử dụng trước khi gửi prompt.');break;
+   case 'folder':await api('live_folder',job.id);liveMessage('Đã mở thư mục tác vụ.');break;
+   case 'export':{
+    const out=await api('live_export',job.id,b.dataset.file);liveMessage('Đã xuất file vào '+out.path);
+    const a=document.createElement('a');a.href='/'+out.path;a.target='_blank';a.rel='noopener';a.textContent=' Mở file kết quả';$('liveResult').append(a);break
+   }}
+ }catch(err){liveMessage(err.message,true)}finally{b.disabled=false}
+};
 refresh(true);setInterval(()=>{if(!$('modal').open && document.visibilityState!=='hidden')refresh()},1500);

@@ -15,14 +15,16 @@ import threading
 
 from .manager import Manager
 from .browser import validate_url
+from .live import LiveMuse
 
 DATA = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share") / "MotionControlStudio" / "MuseAccountManager"
 
 
 class MuseService:
-    def __init__(self, data=DATA):
+    def __init__(self, data=DATA, outputs=None):
         self.data = Path(data)
         self.manager = Manager(self.data / "accounts.db")
+        self.live = LiveMuse(self.data, outputs or Path(__file__).resolve().parents[2] / "outputs")
         self.sessions = {}
         self.lock = threading.RLock()
 
@@ -82,6 +84,8 @@ class MuseService:
             "add": m.add, "seed": m.seed, "update": m.update, "check": m.check,
             "delete": self.delete, "enqueue": m.enqueue, "cancel": m.cancel,
             "pause": m.pause, "login": self.login, "import_file": self.import_file,
+            "live_status": self.live.status, "live_create": self.live.create, "live_jobs": self.live.jobs,
+            "live_launch": self.live.launch, "live_folder": self.live.open_folder, "live_export": self.live.export,
         }
         if action not in actions:
             raise ValueError("Thao tác không hợp lệ.")
