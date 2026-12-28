@@ -30,13 +30,15 @@ hệ thống, tăng page file trên SSD NVMe rồi thử lại đoạn ngắn h�
    - clone custom nodes: WanVideoWrapper, WanAnimatePreprocess,
      ComfyUI-GGUF, VideoHelperSuite;
    - tải model GGUF Q4_K_M, LoRA Lightx2v, YOLO + ViTPose vào đúng thư mục.
-   Tổng tải khoảng 13–15GB cho phần script lo. Script hỏi xác nhận trước
+   Tổng tải khoảng 21–23GB cho phần script lo (gồm VAE, text encoder FP8 và CLIP vision). Script hỏi xác nhận trước
    khi tải, không tự chạy gì khác.
-4. Mở ComfyUI, dùng template Wan 2.2 Animate có sẵn; node nào báo thiếu
-   model (VAE, text encoder, CLIP vision, relight LoRA) thì tải theo đúng
-   tên file template yêu cầu qua ComfyUI Manager.
-5. Đổi loader model sang bản GGUF Q4_K_M, đặt các thông số preset ở trên.
-6. Chạy thử 1 đoạn 4 giây trước. Ổn rồi mới đưa cả hàng đợi vào.
+4. Mở ComfyUI bằng `run_nvidia_gpu.bat`, để nó chạy ở http://127.0.0.1:8188.
+5. Mở Motion Control Studio, vào mục **Render local bằng ComfyUI**,
+   bấm **Kiểm tra ComfyUI + model**. App báo rõ còn thiếu node/model nào.
+6. Thêm clip gốc ở cột trái, viết mô tả cảnh, bấm **Render đoạn đầu
+   để duyệt**. App tự gửi ảnh nhân vật + clip sang ComfyUI, chạy workflow
+   Wan Animate preset RTX 5060, lấy video về thư mục `outputs/` và hiện
+   ngay trong app cho anh duyệt. Tiếng gốc được giữ trong video ra.
 
 ## Về tài khoản Muse / nhiều tài khoản / proxy / API
 
