@@ -153,7 +153,7 @@
   <!-- ============ RIGHT: engine / preview / queue ============ -->
   <section class="right">
     <div class="card" id="mod-home">
-      <h3>Khung tính năng Motion Control Studio v1.1</h3>
+      <h3>Khung tính năng Motion Control Studio v1.2</h3>
       <p class="note" style="margin-top:0">Một app local cho toàn bộ quy trình của anh:
         dự án → tham chiếu → storyboard → Motion Control → duyệt đoạn 1 → đăng Reels →
         theo dõi hoa hồng. Chạy tuần tự từng video bằng Wan Animate local hoặc một
@@ -171,6 +171,7 @@
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-jobs')">Hàng đợi</button>
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-guide')">Hướng dẫn</button>
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-update')">Cập nhật</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-comfy')">Render local</button>
       </div>
       <div class="note" id="moduleStatus" style="margin-top:12px"></div>
     </div>
@@ -471,6 +472,29 @@
       </div>
       <input type="file" id="workspaceImport" accept="application/json" class="hidden">
       <div class="note">File sao lưu không chứa API key.</div>
+    </div>
+
+    <div class="card" id="mod-comfy">
+      <h3>Render local bằng ComfyUI — Wan 2.2 Animate</h3>
+      <p class="note" style="margin-top:0">Nhân vật của anh diễn lại đúng động tác và biểu cảm
+        trong clip gốc, giữ tiếng gốc. Preset khóa cho RTX 5060 8GB: 480×832, đoạn 4 giây
+        (65 frame), block swap 40, 6 step. Anh mở ComfyUI trước, thêm clip gốc ở cột trái,
+        rồi bấm kiểm tra và render đoạn đầu để duyệt.</p>
+      <div class="grid2">
+        <div><label class="small">Địa chỉ ComfyUI</label>
+          <input type="text" id="comfyUrl" value="http://127.0.0.1:8188"></div>
+        <div><label class="small">Số frame đoạn đầu (65 = khoảng 4 giây)</label>
+          <input type="text" id="comfyFrames" value="65"></div>
+      </div>
+      <label class="small" style="margin-top:12px">Mô tả cảnh (tiếng Anh cho model hiểu tốt hơn)</label>
+      <textarea id="comfyPrompt" placeholder="a young woman in pink plaid pajamas dancing in a bright room, natural realistic motion"></textarea>
+      <div class="note" id="comfyStatus">Chưa kiểm tra kết nối ComfyUI.</div>
+      <div class="grid2">
+        <button class="btn ghost" id="comfyCheck">Kiểm tra ComfyUI + model</button>
+        <button class="btn" id="comfyRender" style="margin:0">Render đoạn đầu để duyệt</button>
+      </div>
+      <video id="comfyOutput" controls playsinline class="hidden" style="width:100%;margin-top:12px;border-radius:10px"></video>
+      <div class="note" id="comfyOutputNote"></div>
     </div>
 
     <div class="card" id="mod-update">
@@ -1147,7 +1171,65 @@ $("updateSave").onclick=async()=>{
     headers:{"Content-Type":"application/json"},body:JSON.stringify(updateParams())});
   const d=await r.json();
   if(!r.ok) return toast(d.error||"Chưa lưu được repository.");
-  toast("Đã lưu repository "+d.repo+"."); loadUpdateConfig();
+  toast("Đã lưu repository "+d.repo+"."); /* ---------- ComfyUI local render ---------- */
+$("comfyCheck").onclick=async()=>{
+  $("comfyStatus").textContent="Đang kiểm tra ComfyUI…";
+  try{
+    const r=await fetch("/api/comfy/status?url="+encodeURIComponent($("comfyUrl").value.trim()));
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||"Chưa nối được ComfyUI");
+    $("comfyStatus").innerHTML=d.ready
+      ? `Sẵn sàng render. GPU: ${d.gpu||"không rõ"}. Đủ node và model Wan Animate.`
+      : "ComfyUI đã mở nhưng còn thiếu: "+
+        [...d.missing_nodes,...d.missing_models].join(", ")+
+        ". Anh chạy install-comfyui-wan.bat để cài phần còn thiếu.";
+  }catch(e){ $("comfyStatus").textContent=e.message; }
+};
+$("comfyRender").onclick=async()=>{
+  const clip=state.clips[0];
+  if(!clip) return toast("Anh thêm clip gốc ở cột trái trước đã.");
+  $("comfyRender").disabled=true;
+  $("comfyStatus").textContent="Đang đưa clip gốc vào app…";
+  try{
+    const up=await fetch("/api/upload?name="+encodeURIComponent(clip.name),
+      {method:"PUT",body:clip.file});
+    const upData=await up.json();
+    if(!up.ok) throw new Error(upData.error||"Đưa clip vào app thất bại");
+    const r=await fetch("/api/comfy/render",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({comfy_url:$("comfyUrl").value.trim(),
+        character_image:"assets/em-gai-1.webp",clip:upData.file,
+        prompt:$("comfyPrompt").value.trim(),
+        frames:parseInt($("comfyFrames").value)||65,width:480,height:832,fps:16})});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||"Chưa bắt đầu render được");
+    const jobId=d.job.id;
+    const labels={queued:"Đang xếp hàng",checking:"Đang kiểm tra node/model",
+      uploading:"Đang gửi ảnh nhân vật + clip sang ComfyUI",
+      rendering:"Đang render trên RTX 5060, đoạn 4 giây có thể mất nhiều phút"};
+    const timer=setInterval(async()=>{
+      try{
+        const jr=await fetch("/api/comfy/job?id="+encodeURIComponent(jobId));
+        const jd=await jr.json(); const job=jd.job;
+        if(job.status==="done"){
+          clearInterval(timer); $("comfyRender").disabled=false;
+          $("comfyStatus").textContent="Render xong đoạn đầu. Anh xem và duyệt bên dưới.";
+          const v=$("comfyOutput"); v.src="/"+job.output; v.classList.remove("hidden");
+          $("comfyOutputNote").textContent="File đã lưu trong thư mục outputs/ của app: "+job.output;
+        }else if(job.status==="error"){
+          clearInterval(timer); $("comfyRender").disabled=false;
+          $("comfyStatus").textContent="Render chưa thành công: "+job.error;
+        }else{
+          $("comfyStatus").textContent=(labels[job.status]||job.status)+"…";
+        }
+      }catch(e){}
+    },4000);
+  }catch(e){
+    $("comfyRender").disabled=false;
+    $("comfyStatus").textContent=e.message;
+  }
+};
+loadUpdateConfig();
 };
 $("updateCheck").onclick=async()=>{
   const {repo,branch}=updateParams();
