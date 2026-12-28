@@ -1,4 +1,4 @@
-# Muse Account Manager — module demo (Motion Control Studio v1.2.9)
+# Muse Account Manager — module demo (Motion Control Studio v1.2.10)
 
 ## Cách dùng
 1. Chạy `run.bat` ở thư mục Motion Control Studio (như cũ).
@@ -29,3 +29,6 @@ Không có API Muse thật, không gửi prompt hoặc upload clip lên Muse, kh
 
 ## Khắc phục nhập tài khoản (v1.2.9)
 Nhập email hoặc tên vào ô Thêm một tài khoản Muse, bấm + Thêm tài khoản. Xem thông báo ngay dưới ô nhập. Nếu báo lỗi kết nối, tắt server, chạy lại run.bat, mở trang rồi Ctrl+F5. Có thể chọn Mở riêng để mở module trong tab mới. Không nhập mật khẩu; đăng nhập thật chỉ qua cửa sổ trình duyệt riêng.
+
+## Nhập dạng phân cách dấu | (v1.2.10)
+Mỗi dòng có thể bắt đầu bằng email, sau đó là dấu | và các trường khác. Ứng dụng chỉ giữ email đầu dòng, bỏ phần còn lại ngay trong trình duyệt trước khi gửi server. TXT/CSV cũng được xử lý như vậy; không lưu mật khẩu, OTP, cookie hoặc token. Đăng nhập vẫn thủ công bằng Chrome/Edge.

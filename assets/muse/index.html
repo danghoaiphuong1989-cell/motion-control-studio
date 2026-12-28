@@ -2,8 +2,9 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Muse Account Manager</title><link rel="stylesheet" href="style.css?v=1.2.9">
-<script src="app.js?v=1.2.9" defer></script>
+<title>Muse Account Manager</title><link rel="stylesheet" href="style.css?v=1.2.10">
+<script src="account-import.js?v=1.2.10" defer></script>
+<script src="app.js?v=1.2.10" defer></script>
 </head>
 <body>
 <header class="topbar"><div class="brand"><div class="mark">M</div><div><strong>Quản lý tài khoản Muse</strong><small>Module cục bộ</small></div></div><span class="mode">● Chế độ mô phỏng</span></header>
@@ -21,7 +22,7 @@
   <form id="accountForm">
     <label for="accountName">Thêm một tài khoản Muse</label>
     <div class="entry-row"><input id="accountName" autocomplete="off" maxlength="200" required placeholder="Email hoặc tên gợi nhớ"><button type="submit" id="addOne" class="primary">+ Thêm tài khoản</button></div>
-    <p>Chỉ nhập tên hoặc email, không nhập mật khẩu. Để đăng nhập, chọn Đăng nhập trên thẻ tài khoản.</p>
+    <p>Chấp nhận danh sách có dấu |, chỉ giữ email đầu dòng, bỏ qua các trường nhạy cảm. Để đăng nhập, chọn Đăng nhập trên thẻ tài khoản.</p>
   </form>
   <div class="entry-status"><span id="connectionStatus" role="status">Đang kết nối server local…</span><button type="button" id="retryConnection" class="secondary">Làm mới</button></div>
   <div id="entryResult" role="status" hidden></div>

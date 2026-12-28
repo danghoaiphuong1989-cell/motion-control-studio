@@ -26,6 +26,18 @@ class ServiceTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 s.dispatch("unknown",[])
 
+    def test_packed_accounts_strip_sensitive_fields(self):
+        with tempfile.TemporaryDirectory() as d:
+            s = MuseService(d)
+            payload = ['"sample@example.com|fake-secret|FAKE-OTP|session=FAKE-' + 'x'*3000 + '"',
+                       'SAMPLE@example.com|fake-other', 'other@example.com']
+            self.assertEqual(s.manager.add(payload), {"added":2,"skipped":1})
+            self.assertEqual([a["name"] for a in s.snapshot()["accounts"]], ["sample@example.com","other@example.com"])
+            self.assertNotIn(b"fake-secret",(Path(d)/"accounts.db").read_bytes())
+            self.assertEqual(s.import_file("accounts.txt", "third@example.com|dummy|dummy|session=dummy"),{"added":1,"skipped":0})
+            with self.assertRaises(ValueError):
+                s.manager.add(["not-email|dummy|dummy"])
+
     def test_no_switch_and_quota(self):
         with tempfile.TemporaryDirectory() as d:
             s=MuseService(d)

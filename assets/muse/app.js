@@ -75,11 +75,27 @@ $('closeModal').onclick=closeModal;$('cancelModal').onclick=closeModal;
 $('modalForm').onsubmit=async e=>{e.preventDefault();$('submitModal').disabled=true;modalError('');try{if(await onSubmit())closeModal()}catch(err){showActionError(err.message)}finally{$('submitModal').disabled=false}};
 $('search').oninput=renderCards;$('filter').onchange=renderCards;
 for(const btn of document.querySelectorAll('.tab'))btn.onclick=()=>{activeTab=btn.dataset.tab;for(const b of document.querySelectorAll('.tab'))b.classList.toggle('active',b===btn);$('accounts').hidden=activeTab!=='accounts';$('tasks').hidden=activeTab!=='tasks';render(true)};
+function importSummary(r,parsed){
+ return 'Đã thêm '+r.added+'; trùng '+(r.skipped+parsed.duplicates)+'; dòng lỗi '+parsed.invalid+
+ (parsed.discarded?'; đã bỏ trường mật khẩu/mã/cookie ở '+parsed.discarded+' dòng.':'.')
+}
+async function addParsed(parsed){
+ if(!parsed.identifiers.length){showActionError('Không tìm thấy email/tên hợp lệ. Dòng có dấu | phải bắt đầu bằng email.');return false}
+ return action('add',[parsed.identifiers],r=>importSummary(r,parsed))
+}
+$('accountName').addEventListener('paste',e=>{
+ const raw=e.clipboardData?.getData('text')||'';
+ if(!raw.includes('|'))return;
+ e.preventDefault();const parsed=MuseAccountImport.parse(raw);
+ if(parsed.identifiers.length!==1||parsed.invalid){showActionError('Dùng Thêm hàng loạt cho nhiều tài khoản.');return}
+ $('accountName').value=parsed.identifiers[0];resultMessage('Đã lấy email đầu dòng; bỏ các trường nhạy cảm.')
+});
 $('accountForm').onsubmit=async e=>{
  e.preventDefault();const field=$('accountName'),name=field.value.trim();
  if(!name){resultMessage('Hãy nhập tên hoặc email tài khoản.',true);field.focus();return}
  $('addOne').disabled=true;
- try{if(await action('add',[[name]],r=>r.added?'Đã thêm tài khoản '+name+'.':'Tài khoản này đã có trong danh sách.'))field.value=''}
+ try{const parsed=MuseAccountImport.parse(name);if(await addParsed(parsed))field.value=''}
+ catch(err){showActionError(err.message)}
  finally{$('addOne').disabled=false;field.focus()}
 };
 $('retryConnection').onclick=()=>refresh(true);
@@ -87,12 +103,19 @@ $('seed').onclick=()=>action('seed',[],'Đã nạp dữ liệu mẫu.');
 $('checkAll').onclick=()=>action('check',[],'Đã cập nhật thời điểm kiểm tra demo (không xác minh Muse).');
 $('import').onclick=()=>$('importInput').click();
 $('importInput').onchange=async e=>{
-  const file=e.target.files[0];e.target.value='';if(!file)return;
-  if(file.size>1000000){notify('File tối đa 1 MB.',true);return}
-  try{await action('import_file',[file.name,await file.text()],r=>'Đã thêm '+r.added+'; bỏ qua '+r.skipped+' tài khoản trùng.')}
-  catch(err){notify(err.message,true)}
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ if(file.size>1000000){showActionError('File tối đa 1 MB.');return}
+ try{
+   const csv=file.name.toLowerCase().endsWith('.csv');
+   if(!csv&&!file.name.toLowerCase().endsWith('.txt'))throw Error('Chỉ hỗ trợ TXT/CSV.');
+   await addParsed(MuseAccountImport.parse(await file.text(),csv))
+ }catch(err){showActionError(err.message)}
 };
-$('bulk').onclick=()=>modal('Thêm tài khoản','<p>Nhập một tên hoặc email trên mỗi dòng. Không nhập mật khẩu.</p><label>Danh sách<textarea rows="7" id="names" required placeholder="studio@example.com"></textarea></label>','Thêm',()=>action('add',[$('names').value.split(/\r?\n/)],r=>'Đã thêm '+r.added+'; bỏ qua '+r.skipped+' tài khoản trùng.'));
+$('bulk').onclick=()=>modal('Thêm tài khoản hàng loạt','<p>Mỗi dòng một email hoặc cấu trúc email | thông tin khác. Chỉ email đầu dòng được giữ; các trường còn lại bị bỏ trước khi gửi đến server.</p><label>Danh sách<textarea rows="7" id="names" required autocomplete="off" spellcheck="false" placeholder="studio@example.com"></textarea></label>','Thêm',async()=>{
+ const field=$('names'),parsed=MuseAccountImport.parse(field.value);
+ field.value=parsed.identifiers.join('\n');
+ return addParsed(parsed)
+});
 $('cards').onchange=e=>{const field=e.target.dataset.field;if(!field)return;const id=e.target.closest('.card').dataset.id;const value=field==='note'?e.target.value:field==='accept'?Number(e.target.checked):Number(e.target.value);action('update',[id,{[field]:value}],null)};
 $('cards').onclick=e=>{const b=e.target.closest('button[data-act]');if(!b)return;const a=state.accounts.find(x=>x.id===b.closest('.card').dataset.id);if(!a)return;switch(b.dataset.act){
  case 'check':action('check',[a.id],'Đã cập nhật thời điểm kiểm tra demo.');break;

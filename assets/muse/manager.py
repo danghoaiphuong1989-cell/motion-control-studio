@@ -1,5 +1,6 @@
 """Local database and deterministic, offline task simulator."""
 import sqlite3
+import re
 import threading
 import time
 import uuid
@@ -66,11 +67,16 @@ class Manager:
         added = skipped = 0
         with self.db() as db:
             for name in names:
-                name = str(name).strip()
+                name = str(name).strip().lstrip("\ufeff").strip()
                 if not name:
                     continue
-                if len(name) > 200 or any(ord(c) < 32 for c in name):
-                    raise ValueError("Tên tài khoản không hợp lệ (tối đa 200 ký tự).")
+                # Backward-compatible defense: preserve the email only, not secrets.
+                if "|" in name:
+                    name = name.split("|", 1)[0].strip().strip('"').strip()
+                    if not re.fullmatch(r'[^\s@|;,="<>]+@[^\s@|;,="<>]+\.[^\s@|;,="<>]+', name):
+                        raise ValueError("Dòng phân cách bằng | phải bắt đầu bằng email hợp lệ.")
+                if not name or len(name) > 200 or any(ord(c) < 32 for c in name) or ";" in name or "=" in name:
+                    raise ValueError("Tên tài khoản không hợp lệ. Chỉ dùng tên hoặc email.")
                 cur = db.execute("INSERT OR IGNORE INTO accounts(id,name,created) VALUES(?,?,?)",
                                  (uuid.uuid4().hex, name, time.time()))
                 added += cur.rowcount

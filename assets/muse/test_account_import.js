@@ -1,0 +1,13 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {parse}=require('./account-import.js');
+const payload='"sample@example.com|fake-secret|FAKE-OTP|session='+'x'.repeat(3000)+'"\nSAMPLE@example.com|fake-other\nother@example.com\nsession=fake\n"';
+const result=parse(payload);
+assert.deepEqual(result.identifiers,['sample@example.com','other@example.com']);
+assert.equal(result.duplicates,1);
+assert.equal(result.discarded,2);
+assert.equal(result.invalid,1);
+assert.deepEqual(parse('email,password\n"csv@example.com|dummy|cookie=fake",discard',true).identifiers,['csv@example.com']);
+assert.deepEqual(parse('Simple label').identifiers,['Simple label']);
+assert.deepEqual(parse('not-email|dummy').identifiers,[]);
+console.log('Account import parser tests PASS');
