@@ -131,8 +131,22 @@ def apply_update(repo, branch):
     return apply_update_zip(fetch_url(url, timeout=120))
 
 def restart_server():
+    # Windows: os.execv spawns the new process while this one still holds
+    # port 8765, so the new server fails to bind and the app stays dead.
+    # Spawn a detached copy that waits for this process to exit (releasing
+    # the port), then exit.
     time.sleep(1.0)
-    os.execv(sys.executable, [sys.executable, str(ROOT / "server.py"), "--no-browser"])
+    helper = ("import time,subprocess,sys;"
+              "time.sleep(2);"
+              "subprocess.Popen([sys.executable, r'%s', '--no-browser'], cwd=r'%s')"
+              % (ROOT / "server.py", ROOT))
+    kwargs = {"cwd": str(ROOT)}
+    if os.name == "nt":
+        kwargs["creationflags"] = 0x00000008 | 0x00000200  # DETACHED | NEW_GROUP
+    else:
+        kwargs["start_new_session"] = True
+    subprocess.Popen([sys.executable, "-c", helper], **kwargs)
+    os._exit(0)
 
 
 def safe_name(name: str) -> str:
