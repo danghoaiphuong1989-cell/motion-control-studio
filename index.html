@@ -153,7 +153,7 @@
   <!-- ============ RIGHT: engine / preview / queue ============ -->
   <section class="right">
     <div class="card" id="mod-home">
-      <h3>Khung tính năng Motion Control Studio v1.2.2</h3>
+      <h3>Khung tính năng Motion Control Studio v1.2.3</h3>
       <p class="note" style="margin-top:0">Một app local cho toàn bộ quy trình của anh:
         dự án → tham chiếu → storyboard → Motion Control → duyệt đoạn 1 → đăng Reels →
         theo dõi hoa hồng. Chạy tuần tự từng video bằng Wan Animate local hoặc một
@@ -1171,7 +1171,9 @@ $("updateSave").onclick=async()=>{
     headers:{"Content-Type":"application/json"},body:JSON.stringify(updateParams())});
   const d=await r.json();
   if(!r.ok) return toast(d.error||"Chưa lưu được repository.");
-  toast("Đã lưu repository "+d.repo+"."); /* ---------- ComfyUI local render ---------- */
+  toast("Đã lưu repository "+d.repo+".");
+};
+/* ---------- ComfyUI local render ---------- */
 $("comfyCheck").onclick=async()=>{
   $("comfyStatus").textContent="Đang kiểm tra ComfyUI…";
   try{
@@ -1230,7 +1232,6 @@ $("comfyRender").onclick=async()=>{
   }
 };
 loadUpdateConfig();
-};
 $("updateCheck").onclick=async()=>{
   const {repo,branch}=updateParams();
   if(!repo) return toast("Anh nhập repository dạng owner/repo trước đã.");
