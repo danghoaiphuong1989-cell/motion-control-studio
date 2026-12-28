@@ -153,7 +153,7 @@
   <!-- ============ RIGHT: engine / preview / queue ============ -->
   <section class="right">
     <div class="card" id="mod-home">
-      <h3>Khung tính năng Motion Control Studio v1.2.1</h3>
+      <h3>Khung tính năng Motion Control Studio v1.2.2</h3>
       <p class="note" style="margin-top:0">Một app local cho toàn bộ quy trình của anh:
         dự án → tham chiếu → storyboard → Motion Control → duyệt đoạn 1 → đăng Reels →
         theo dõi hoa hồng. Chạy tuần tự từng video bằng Wan Animate local hoặc một
@@ -482,7 +482,7 @@
         rồi bấm kiểm tra và render đoạn đầu để duyệt.</p>
       <div class="grid2">
         <div><label class="small">Địa chỉ ComfyUI</label>
-          <input type="text" id="comfyUrl" value="http://127.0.0.1:8188"></div>
+          <input type="text" id="comfyRenderUrl" value="http://127.0.0.1:8188"></div>
         <div><label class="small">Số frame đoạn đầu (65 = khoảng 4 giây)</label>
           <input type="text" id="comfyFrames" value="65"></div>
       </div>
@@ -1175,7 +1175,7 @@ $("updateSave").onclick=async()=>{
 $("comfyCheck").onclick=async()=>{
   $("comfyStatus").textContent="Đang kiểm tra ComfyUI…";
   try{
-    const r=await fetch("/api/comfy/status?url="+encodeURIComponent($("comfyUrl").value.trim()));
+    const r=await fetch("/api/comfy/status?url="+encodeURIComponent($("comfyRenderUrl").value.trim()));
     const d=await r.json();
     if(!r.ok) throw new Error(d.error||"Chưa nối được ComfyUI");
     $("comfyStatus").innerHTML=d.ready
@@ -1197,7 +1197,7 @@ $("comfyRender").onclick=async()=>{
     if(!up.ok) throw new Error(upData.error||"Đưa clip vào app thất bại");
     const r=await fetch("/api/comfy/render",{method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({comfy_url:$("comfyUrl").value.trim(),
+      body:JSON.stringify({comfy_url:$("comfyRenderUrl").value.trim(),
         character_image:"assets/em-gai-1.webp",clip:upData.file,
         prompt:$("comfyPrompt").value.trim(),
         frames:parseInt($("comfyFrames").value)||65,width:480,height:832,fps:16})});
