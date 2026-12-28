@@ -1,0 +1,1197 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motion Control Studio</title>
+<style>
+  :root{
+    --bg:#0b1622; --panel:#0e1c2c; --panel2:#122539; --line:#1e3a55;
+    --text:#eaf2fa; --muted:#93a9bf; --accent:#1f6fb4; --accent2:#2b8bd6;
+    --ok:#35c759; --warn:#ffb340; --bad:#ff6b5e; --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);
+       font-family:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif}
+  .wrap{display:grid;grid-template-columns:440px 1fr;min-height:100vh}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .left{background:linear-gradient(180deg,#0d1d2f,#0a1624);border-right:1px solid var(--line);
+        padding:22px 22px 30px;overflow-y:auto;max-height:100vh}
+  .right{padding:22px;overflow-y:auto;max-height:100vh}
+  h1{font-size:26px;margin:0 0 6px}
+  h2{font-size:17px;margin:26px 0 10px}
+  .sub{color:var(--muted);line-height:1.45;margin:0}
+  .char-row{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:start}
+  .char-img{width:104px;height:128px;object-fit:cover;border-radius:10px;border:1px solid var(--line);background:#000}
+  select,input[type=text],input[type=password],textarea{
+    width:100%;background:#0a1826;color:var(--text);border:1px solid var(--line);
+    border-radius:9px;padding:11px 12px;font:inherit;outline:none}
+  select:focus,input:focus,textarea:focus{border-color:var(--accent2)}
+  textarea{resize:vertical;min-height:64px}
+  .note{color:var(--muted);font-size:13.5px;margin-top:9px;line-height:1.4}
+  .tabs{display:grid;grid-auto-flow:column;gap:4px;background:#0a1826;border:1px solid var(--line);
+        border-radius:10px;padding:4px}
+  .tabs button{background:transparent;border:0;color:var(--muted);padding:10px 6px;border-radius:8px;
+        font:inherit;cursor:pointer}
+  .tabs button.active{background:var(--accent);color:#fff;font-weight:600}
+  .hidden{display:none!important}
+  .drop{border:1.6px dashed #33597c;border-radius:12px;padding:18px;text-align:center;cursor:pointer;
+        background:rgba(31,111,180,.06)}
+  .drop:hover,.drop.over{border-color:var(--accent2);background:rgba(31,111,180,.14)}
+  .drop b{display:block;font-size:16px;margin-bottom:4px}
+  .drop span{color:var(--muted);font-size:13.5px}
+  .clip{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;
+        padding:7px 4px;border-bottom:1px solid rgba(30,58,85,.55);cursor:pointer}
+  .clip video{width:44px;height:56px;object-fit:cover;border-radius:6px;background:#000}
+  .clip .name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14.5px}
+  .clip .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .clip .x{background:none;border:0;color:var(--muted);font-size:18px;cursor:pointer;padding:4px 8px}
+  .clip .x:hover{color:var(--bad)}
+  .badge{display:inline-block;padding:1px 7px;border-radius:99px;font-size:11.5px;margin-left:6px;
+         background:#173a26;color:#7fe3a0}
+  .badge.warn{background:#3d2c10;color:var(--warn)}
+  .badge.bad{background:#3d1712;color:#ff9a8f}
+  .switch-row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:20px}
+  .switch{position:relative;width:52px;height:30px;flex:none}
+  .switch input{opacity:0;width:0;height:0}
+  .slider{position:absolute;inset:0;background:#28455f;border-radius:99px;cursor:pointer;transition:.2s}
+  .slider:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;background:#fff;
+        border-radius:50%;transition:.2s}
+  .switch input:checked + .slider{background:var(--accent2)}
+  .switch input:checked + .slider:before{transform:translateX(22px)}
+  .btn{display:block;width:100%;border:0;border-radius:11px;padding:15px;font:inherit;font-weight:700;
+       font-size:16px;cursor:pointer;background:var(--accent);color:#fff;margin-top:22px}
+  .btn:hover{background:var(--accent2)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:18px}
+  .card h3{margin:0 0 12px;font-size:16px}
+  .preview-grid{display:grid;grid-template-columns:280px 1fr;gap:18px}
+  @media(max-width:700px){.preview-grid{grid-template-columns:1fr}}
+  #previewVideo{width:100%;aspect-ratio:9/16;max-height:520px;background:#000;border-radius:10px;object-fit:contain}
+  .kv{display:grid;grid-template-columns:170px 1fr;gap:8px 14px;font-size:14.5px}
+  .kv dt{color:var(--muted)} .kv dd{margin:0;word-break:break-word}
+  .steps{margin:0;padding-left:20px;line-height:1.65;color:#cfe0ef}
+  .steps b{color:#fff}
+  pre{background:#081220;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;
+      font-size:12.5px;line-height:1.5;max-height:340px;white-space:pre-wrap}
+  .job{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:10px;background:var(--panel2)}
+  .job .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .status{color:var(--warn);font-weight:600;font-size:13px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:700px){.grid2{grid-template-columns:1fr}}
+  label.small{display:block;color:var(--muted);font-size:13px;margin:0 0 6px}
+  .toast{position:fixed;right:18px;bottom:18px;background:#12314d;border:1px solid var(--accent2);
+         color:#fff;padding:13px 16px;border-radius:11px;max-width:420px;display:none;z-index:9;line-height:1.45}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- ============ LEFT: menu nhu anh mau ============ -->
+  <section class="left">
+    <h1>Motion Control</h1>
+    <p class="sub">Nhân vật của bạn làm lại đúng động tác, khẩu hình trong clip gốc.
+       Tiếng gốc giữ nguyên, video ra Full HD.</p>
+
+    <h2>Nhân vật</h2>
+    <div class="char-row">
+      <img id="charImg" class="char-img" src="assets/em-gai-1.webp" alt="Nhân vật" onerror="this.onerror=null;this.src='assets/placeholder.svg'">
+      <div>
+        <select id="charSelect">
+          <option value="em-gai-1">Em gái 1 — Nữ · 20–30 tuổi</option>
+          <option value="upload">+ Thêm nhân vật từ ảnh…</option>
+        </select>
+        <div class="note" id="charNote">Đã có ảnh đa góc, không tốn lượt vẽ.</div>
+        <input type="file" id="charFiles" accept="image/*" multiple class="hidden">
+        <button class="btn ghost" id="addAngles" style="margin-top:12px;padding:10px">Thêm ảnh đa góc</button>
+      </div>
+    </div>
+
+    <h2>Trang phục</h2>
+    <div class="tabs" id="outfitTabs">
+      <button data-v="character" class="active">Như ảnh nhân vật</button>
+      <button data-v="image">Theo ảnh</button>
+      <button data-v="text">Mô tả</button>
+    </div>
+    <div id="outfitImageBox" class="hidden" style="margin-top:12px">
+      <div class="drop" id="outfitDrop"><b>Thêm ảnh trang phục</b><span>Ảnh rõ bộ đồ muốn mặc</span></div>
+      <input type="file" id="outfitFile" accept="image/*" class="hidden">
+      <div class="note" id="outfitName"></div>
+    </div>
+    <div id="outfitTextBox" class="hidden" style="margin-top:12px">
+      <textarea id="outfitText" placeholder="Ví dụ: áo bà ba nâu, khăn rằn, quần đen ống rộng"></textarea>
+    </div>
+
+    <h2>Bối cảnh</h2>
+    <div class="tabs" id="bgTabs">
+      <button data-v="original">Như clip gốc</button>
+      <button data-v="new" class="active">Bối cảnh mới</button>
+    </div>
+    <div id="bgTextBox" style="margin-top:12px">
+      <textarea id="bgText" placeholder="Ví dụ: sân khấu ngoài trời ban đêm, đèn vàng ấm"></textarea>
+    </div>
+
+    <h2>Clip gốc</h2>
+    <div class="drop" id="clipDrop">
+      <b>Thêm clip gốc</b>
+      <span>Kéo thả nhiều clip một lúc, mỗi clip 3–60 giây</span>
+    </div>
+    <input type="file" id="clipFiles" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" multiple class="hidden">
+    <div id="clipList" style="margin-top:8px"></div>
+    <div class="note" id="clipSummary">Chưa có clip nào. Local RTX 5060 chia đoạn 4 giây; API chia đoạn tối đa 30 giây.</div>
+
+    <div class="switch-row">
+      <div>Dừng cho tôi xem đoạn 1 trước khi làm tiếp</div>
+      <label class="switch"><input type="checkbox" id="pauseFirst" checked><span class="slider"></span></label>
+    </div>
+
+    <button class="btn" id="createJob">Tạo hàng đợi xử lý</button>
+    <div class="note">Bản này dựng sẵn menu + hàng đợi + gói job. Nối engine ở khung bên phải
+      (API Kling/Runway hoặc ComfyUI local) là chạy ra video thật.</div>
+  </section>
+
+  <!-- ============ RIGHT: engine / preview / queue ============ -->
+  <section class="right">
+    <div class="card" id="mod-home">
+      <h3>Khung tính năng Motion Control Studio v1.1</h3>
+      <p class="note" style="margin-top:0">Một app local cho toàn bộ quy trình của anh:
+        dự án → tham chiếu → storyboard → Motion Control → duyệt đoạn 1 → đăng Reels →
+        theo dõi hoa hồng. Chạy tuần tự từng video bằng Wan Animate local hoặc một
+        API key chính thức đang bật.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-projects')">Dự án</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-refs')">Video tham chiếu</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-scenes')">Cảnh &amp; lời</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-engine')">Motion Control</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-characters')">Nhân vật &amp; giọng</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-publish')">Đăng Reels</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-schedule')">Lịch đăng</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-commission')">Hoa hồng</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-api')">API key</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-jobs')">Hàng đợi</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-guide')">Hướng dẫn</button>
+        <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-update')">Cập nhật</button>
+      </div>
+      <div class="note" id="moduleStatus" style="margin-top:12px"></div>
+    </div>
+
+    <div class="card" id="mod-projects">
+      <h3>Dự án / tab công việc</h3>
+      <p class="note" style="margin-top:0">Mỗi dự án là một nhóm video cùng chủ đề.
+        Tab ở đây để tổ chức công việc, xử lý vẫn chạy tuần tự để máy RTX 5060 không quá tải.</p>
+      <div class="grid2">
+        <div><label class="small">Tên dự án</label>
+          <input type="text" id="projectName" placeholder="Ví dụ: Thời trang nữ tháng 1"></div>
+        <div><label class="small">Thư mục video final trên máy anh</label>
+          <input type="text" id="projectFinal" placeholder="E:\MotionControl\Final\thoi-trang-thang-1"></div>
+        <div><label class="small">Thư mục file trung gian</label>
+          <input type="text" id="projectWork" placeholder="E:\MotionControl\Work\thoi-trang-thang-1"></div>
+        <div><label class="small">Ghi chú</label>
+          <input type="text" id="projectNote" placeholder="Ví dụ: nhân vật Em gái 1, Page chính"></div>
+      </div>
+      <button class="btn" id="projectAdd">Tạo dự án</button>
+      <div id="projectList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="mod-settings">
+      <h3>Máy của anh — preset đã khóa theo cấu hình này</h3>
+      <dl class="kv">
+        <dt>Máy</dt><dd>Windows 11 · Intel Core i5-14600KF · RAM 32GB</dd>
+        <dt>Card đồ họa</dt><dd>NVIDIA GeForce RTX 5060 · VRAM 8GB (7.895MB)</dd>
+        <dt>Preset local</dt><dd>Wan 2.2 Animate 14B GGUF Q4_K_M · render 480×832 · đoạn 4 giây (65 frame) ·
+          block swap 40 · offload text/image embedding · tiled VAE · Lightx2v LoRA 6 step, CFG 1 ·
+          xong mới upscale Full HD</dd>
+        <dt>Kỳ vọng thật</dt><dd>Chạy được nhưng chậm: mỗi đoạn 4 giây có thể mất nhiều phút.
+          Không render thẳng 1080p trên 8GB VRAM.</dd>
+      </dl>
+    </div>
+
+    <div class="card" id="mod-api">
+      <h3>Tài khoản / API key</h3>
+      <p class="note" style="margin-top:0">Nhập được <b>nhiều hồ sơ API key chính thức</b>
+        (Meta Model API, Kling, Runway) hoặc địa chỉ ComfyUI local. Key chỉ lưu trong trình duyệt
+        trên máy anh, không ghi vào gói job. App không nhập mật khẩu/cookie tài khoản Muse
+        và không xoay proxy để lách chặn khu vực hay hạn mức — đường chính thức cho Muse là
+        API key lấy ở dev.meta.ai.</p>
+      <div class="grid2">
+        <div><label class="small">Tên hồ sơ</label>
+          <input type="text" id="profileLabel" placeholder="Ví dụ: Meta API chính"></div>
+        <div><label class="small">Nhà cung cấp</label>
+          <select id="profileProvider">
+            <option value="muse_api">Meta Model API (Muse Video 2)</option>
+            <option value="kling3">Kling Motion Control</option>
+            <option value="runway">Runway Act-Two</option>
+            <option value="wan_local">ComfyUI local (không cần key)</option>
+          </select></div>
+        <div><label class="small">API key (để trống nếu local)</label>
+          <input type="password" id="profileKey" placeholder="Dán API key" autocomplete="off"></div>
+        <div style="align-self:end"><button class="btn ghost" id="addProfile" style="margin:0">Thêm hồ sơ</button></div>
+      </div>
+      <div style="margin-top:16px">
+        <label class="small">Thêm hàng loạt API key chính thức (mỗi dòng một key,
+          dùng nhà cung cấp đã chọn ở trên)</label>
+        <textarea id="bulkKeys" placeholder="Dán API key, mỗi dòng một key"></textarea>
+        <button class="btn ghost" id="addBulk" style="padding:11px">+ Thêm hàng loạt</button>
+        <p class="note">App chỉ dùng <b>một key đang bật tại một thời điểm</b> và không tự
+          nhảy sang key/tài khoản khác khi key bị giới hạn. Nhiều hồ sơ ở đây chỉ để anh
+          quản lý, chọn key chính/phụ cho từng nhà cung cấp.</p>
+      </div>
+      <div id="profileList" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card" id="mod-engine">
+      <h3>Engine tạo video</h3>
+      <div class="grid2">
+        <div>
+          <label class="small">Chọn engine</label>
+          <select id="engine">
+            <option value="wan_local" selected>Wan 2.2 Animate — chạy local RTX 5060 8GB (mặc định của anh)</option>
+            <option value="muse_api">Muse Video 2 — Meta Model API chính thức (API key)</option>
+            <option value="kling3">Kling 3.0 Motion Control (API) — đẹp nhất, giữ tiếng gốc</option>
+            <option value="kling26">Kling 2.6 Motion Control (API) — rẻ hơn</option>
+            <option value="runway">Runway Act-Two (API) — rẻ, mạnh khẩu hình</option>
+            <option value="demo">Chưa nối engine — chỉ tạo gói job để kiểm tra</option>
+          </select>
+        </div>
+        <div>
+          <label class="small">Độ phân giải ra</label>
+          <select id="resolution">
+            <option value="480p" selected>480×832 render local → upscale Full HD</option>
+            <option value="720p">720p (API / nháp)</option>
+            <option value="1080p">1080p Full HD (API)</option>
+          </select>
+        </div>
+        <div id="apiKeyBox">
+          <label class="small">API key của engine (chỉ lưu trên máy này)</label>
+          <input type="password" id="apiKey" placeholder="Dán API key vào đây" autocomplete="off">
+        </div>
+        <div id="comfyBox" class="hidden">
+          <label class="small">Địa chỉ ComfyUI trên máy</label>
+          <input type="text" id="comfyUrl" value="http://127.0.0.1:8188">
+        </div>
+        <div>
+          <label class="small">Ước tính chi phí hàng đợi</label>
+          <input type="text" id="cost" readonly value="0 giây · $0">
+        </div>
+      </div>
+      <p class="note" id="engineNote"></p>
+    </div>
+
+    <div class="card">
+      <h3>Xem trước &amp; thông số job</h3>
+      <div class="preview-grid">
+        <video id="previewVideo" controls playsinline></video>
+        <div>
+          <dl class="kv">
+            <dt>Nhân vật</dt><dd id="kvChar">Em gái 1 (ảnh đa góc)</dd>
+            <dt>Trang phục</dt><dd id="kvOutfit">Như ảnh nhân vật</dd>
+            <dt>Bối cảnh</dt><dd id="kvBg">Bối cảnh mới</dd>
+            <dt>Clip gốc</dt><dd id="kvClips">0 clip · 0 giây</dd>
+            <dt>Chia đoạn</dt><dd id="kvSegments">—</dd>
+            <dt>Dừng xem đoạn 1</dt><dd id="kvPause">Có</dd>
+          </dl>
+          <h3 style="margin-top:20px">Pipeline sẽ chạy</h3>
+          <ol class="steps" id="pipeline"></ol>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Gói job gửi engine (JSON)</h3>
+      <pre id="jobPreview">{}</pre>
+    </div>
+
+    <div class="card" id="mod-scenes">
+      <h3>Cảnh &amp; lời thoại (storyboard từng video)</h3>
+      <p class="note" style="margin-top:0">Chia video thành cảnh, viết lời thoại từng cảnh,
+        khóa hồ sơ giọng và chế độ thay người. Làm từng video, duyệt đoạn 1 trước —
+        không đẩy hàng loạt qua nhiều tài khoản.</p>
+      <div class="grid2">
+        <div><label class="small">Chế độ thay</label>
+          <select id="sceneMode">
+            <option value="replace_character">Chỉ thay nhân vật — giữ sản phẩm, nền, động tác</option>
+            <option value="rebuild_like_original">Không thay ai — dựng lại như gốc</option>
+            <option value="new_outfit_background">Thay nhân vật + trang phục + bối cảnh mới</option>
+          </select></div>
+        <div><label class="small">Nhịp nói</label>
+          <select id="voiceRhythm">
+            <option value="original">Theo nhịp người gốc</option>
+            <option value="locked_voice">Đúng giọng đã khóa</option>
+          </select></div>
+        <div><label class="small">Hồ sơ giọng</label>
+          <input type="text" id="voiceProfile"
+            placeholder="Ví dụ: nữ trẻ ~20 tuổi, miền Tây, trong trẻo, rõ ràng"></div>
+        <div><label class="small">Số giây mỗi cảnh khi tự chia</label>
+          <input type="text" id="sceneSeconds" value="5"></div>
+      </div>
+      <div class="grid2">
+        <button class="btn ghost" id="sceneAuto">Tự chia cảnh theo clip đầu tiên</button>
+        <button class="btn ghost" id="sceneAdd">Thêm cảnh</button>
+      </div>
+      <div id="sceneList" style="margin-top:10px"></div>
+      <div class="note" id="sceneSummary"></div>
+      <button class="btn" id="sceneSave">Lưu storyboard vào hàng đợi để duyệt</button>
+    </div>
+
+    <div class="card" id="mod-refs">
+      <h3>Danh sách video tham chiếu</h3>
+      <p class="note" style="margin-top:0">Bản sạch của tab “Quét kênh”: anh dán link video
+        Facebook/TikTok anh đã chọn (hoặc danh sách em tra công khai gửi anh), app chống trùng,
+        lọc theo từ khóa / lượt xem / 30 ngày gần nhất, đánh dấu trạng thái và xuất CSV.
+        App không tự quét kênh, không tải hàng loạt video của người khác.</p>
+      <label class="small">Dán mỗi dòng một link. Muốn kèm số liệu thì theo mẫu:
+        link | tiêu đề | lượt xem | ngày đăng (YYYY-MM-DD)</label>
+      <textarea id="refInput" placeholder="https://www.tiktok.com/@kenh/video/... | Tiêu đề | 150000 | 2026-12-20"></textarea>
+      <div class="grid2">
+        <div><label class="small">Lọc từ khóa</label>
+          <input type="text" id="refKeyword" placeholder="Ví dụ: đầm, pijama, nồi chiên"></div>
+        <div><label class="small">Lượt xem tối thiểu</label>
+          <input type="text" id="refMinViews" value="10000"></div>
+        <div><label class="small">Sắp xếp</label>
+          <select id="refSort">
+            <option value="newest">Mới nhất trước</option>
+            <option value="views">Lượt xem cao trước</option>
+          </select></div>
+        <div><label class="small">Khoảng thời gian</label>
+          <select id="refRange">
+            <option value="30" selected>30 ngày gần nhất</option>
+            <option value="0">Toàn bộ</option>
+          </select></div>
+      </div>
+      <div class="grid2">
+        <button class="btn" id="refAdd">Thêm vào danh sách (chống trùng)</button>
+        <button class="btn ghost" id="refExport">Xuất CSV danh sách đã lọc</button>
+      </div>
+      <div class="note" id="refSummary"></div>
+      <div id="refList" style="margin-top:10px"></div>
+      <button class="btn ghost" id="refClear">Xoá toàn bộ danh sách tham chiếu</button>
+    </div>
+
+    <div class="card" id="mod-publish">
+      <h3>Đăng Reels + link Shopee (bản duyệt tay)</h3>
+      <p class="note" style="margin-top:0">Chuẩn bị sẵn caption và bình luận chứa link affiliate
+        của <b>chính anh</b> cho Page anh quản lý. App không tự đăng hàng loạt, không quét/tải
+        video của người khác để đăng lại, và không dùng phiên đăng nhập Chrome của nick nào.
+        Khi đăng thật, anh duyệt nội dung cuối rồi bấm đăng (hoặc nhờ Muse đăng lên Page
+        đã kết nối chính thức và anh duyệt thẻ xác nhận).</p>
+      <div class="grid2">
+        <div><label class="small">Tên Page của anh</label>
+          <input type="text" id="pubPage" placeholder="Ví dụ: Tết Nhà Mình"></div>
+        <div><label class="small">Tên sản phẩm</label>
+          <input type="text" id="pubProduct" placeholder="Ví dụ: Đầm dự tiệc tay phồng"></div>
+        <div><label class="small">Link sản phẩm gốc (để đối chiếu)</label>
+          <input type="text" id="pubOrigin" placeholder="https://shopee.vn/..."></div>
+        <div><label class="small">Link affiliate Shopee của anh</label>
+          <input type="text" id="pubAffiliate" placeholder="https://s.shopee.vn/..."></div>
+      </div>
+      <label class="small" style="margin-top:12px">Caption Reels</label>
+      <textarea id="pubCaption" placeholder="Mẫu này mặc lên xinh lắm nè, link ở bình luận đầu tiên nha"></textarea>
+      <label class="small" style="margin-top:12px">Bình luận đầu tiên (tự gắn link)</label>
+      <textarea id="pubComment" readonly></textarea>
+      <div class="grid2">
+        <button class="btn ghost" id="copyCaption">Sao chép caption</button>
+        <button class="btn ghost" id="copyComment">Sao chép bình luận + link</button>
+      </div>
+      <button class="btn" id="savePublish">Lưu gói đăng bài để duyệt</button>
+      <div class="note" id="pubNote"></div>
+    </div>
+
+    <div class="card" id="mod-characters">
+      <h3>Thư viện nhân vật &amp; giọng</h3>
+      <p class="note" style="margin-top:0">Lưu hồ sơ nhân vật hư cấu của anh: ngoại hình khóa,
+        trang phục mặc định và hồ sơ giọng. Chọn một hồ sơ sẽ điền giọng vào storyboard.</p>
+      <div class="grid2">
+        <div><label class="small">Tên nhân vật</label>
+          <input type="text" id="charProfileName" placeholder="Em gái 1"></div>
+        <div><label class="small">Ngoại hình khóa</label>
+          <input type="text" id="charProfileLook"
+            placeholder="Mặt bầu tròn, tóc nâu đen dài tới ngực, môi tint đỏ cam"></div>
+        <div><label class="small">Trang phục mặc định</label>
+          <input type="text" id="charProfileOutfit" placeholder="Pijama caro hồng"></div>
+        <div><label class="small">Hồ sơ giọng</label>
+          <input type="text" id="charProfileVoice"
+            placeholder="Nữ trẻ, miền Tây, trong trẻo, rõ ràng"></div>
+      </div>
+      <button class="btn" id="charProfileAdd">Lưu hồ sơ nhân vật</button>
+      <div id="charProfileList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="mod-schedule">
+      <h3>Lịch đăng Reels (Page của anh, duyệt tay)</h3>
+      <div class="grid2">
+        <div><label class="small">Ngày giờ dự kiến</label>
+          <input type="text" id="scheduleWhen" placeholder="2026-12-29 19:30"></div>
+        <div><label class="small">Page</label>
+          <input type="text" id="schedulePage" placeholder="Tên Page của anh"></div>
+        <div><label class="small">Video / sản phẩm</label>
+          <input type="text" id="scheduleItem" placeholder="Tên file final + sản phẩm"></div>
+        <div><label class="small">Trạng thái</label>
+          <select id="scheduleStatus">
+            <option>chờ duyệt</option><option>đã duyệt</option>
+            <option>đã đăng</option><option>đã comment link</option>
+          </select></div>
+      </div>
+      <div class="grid2">
+        <button class="btn" id="scheduleAdd">Thêm vào lịch</button>
+        <button class="btn ghost" id="scheduleExport">Xuất CSV lịch đăng</button>
+      </div>
+      <div id="scheduleList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="mod-commission">
+      <h3>Hoa hồng affiliate</h3>
+      <p class="note" style="margin-top:0">Nhập số liệu từ báo cáo Shopee Affiliate của chính anh
+        để theo dõi click, đơn và hoa hồng theo sản phẩm. Mỗi dòng:
+        ngày | sản phẩm | click | đơn | hoa hồng (VNĐ)</p>
+      <textarea id="commissionInput"
+        placeholder="2026-12-28 | Đầm dự tiệc | 120 | 5 | 85000"></textarea>
+      <div class="grid2">
+        <button class="btn" id="commissionAdd">Thêm số liệu</button>
+        <button class="btn ghost" id="commissionExport">Xuất CSV hoa hồng</button>
+      </div>
+      <div class="note" id="commissionSummary"></div>
+      <div id="commissionList" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="mod-guide">
+      <h3>Hướng dẫn quy trình</h3>
+      <ol class="steps">
+        <li>Tạo dự án, chọn nhân vật và hồ sơ giọng.</li>
+        <li>Thêm link video tham chiếu anh đã chọn, lọc 30 ngày và lượt xem.</li>
+        <li>Đưa clip gốc của anh hoặc clip anh có quyền dùng vào mục Clip gốc.</li>
+        <li>Chia cảnh, viết lại lời thoại, khóa sản phẩm và bối cảnh.</li>
+        <li>Chọn engine: Wan Animate local RTX 5060 hoặc một API key chính thức.</li>
+        <li>Tạo hàng đợi, dừng duyệt đoạn 1 trước khi làm tiếp.</li>
+        <li>Soạn caption + bình luận link affiliate của anh, duyệt rồi đăng lên Page của anh.</li>
+        <li>Ghi lịch đăng và nhập hoa hồng từ báo cáo Shopee để theo dõi.</li>
+      </ol>
+      <div class="grid2">
+        <button class="btn ghost" id="workspaceExport">Sao lưu toàn bộ khung dữ liệu (JSON)</button>
+        <button class="btn ghost" id="workspaceImportBtn">Khôi phục từ file JSON</button>
+      </div>
+      <input type="file" id="workspaceImport" accept="application/json" class="hidden">
+      <div class="note">File sao lưu không chứa API key.</div>
+    </div>
+
+    <div class="card" id="mod-update">
+      <h3>Cập nhật từ GitHub</h3>
+      <p class="note" style="margin-top:0">Mã nguồn nằm trên GitHub của anh. Khi có bản mới,
+        bấm kiểm tra rồi cập nhật ngay tại đây — không phải tải zip lại. App tự sao lưu bản cũ
+        vào thư mục <b>backups/</b> và giữ nguyên video, job, dữ liệu của anh.</p>
+      <div class="grid2">
+        <div><label class="small">Repository (owner/repo)</label>
+          <input type="text" id="updateRepo" placeholder="Ví dụ: ten-github/motion-control-studio"></div>
+        <div><label class="small">Nhánh</label>
+          <input type="text" id="updateBranch" value="main"></div>
+      </div>
+      <div class="note" id="updateStatus">Đang đọc phiên bản hiện tại…</div>
+      <div class="grid2">
+        <button class="btn ghost" id="updateSave">Lưu repository</button>
+        <button class="btn ghost" id="updateCheck">Kiểm tra bản mới</button>
+      </div>
+      <button class="btn" id="updateApply" disabled>Cập nhật ngay</button>
+    </div>
+
+    <div class="card" id="mod-jobs">
+      <h3>Hàng đợi đã tạo</h3>
+      <div id="jobs"><p class="note">Chưa có job nào.</p></div>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const state = {
+  outfitMode: "character", bgMode: "new",
+  character: { id:"em-gai-1", name:"Em gái 1", note:"Nữ · 20–30 tuổi",
+               images:["assets/em-gai-1.webp"], files:[] },
+  outfitFile: null, clips: []
+};
+const RATES = { // USD / giây output, tham khảo 12/2026 - doi theo bang gia nha cung cap
+  kling3:  {"480p":0, "720p":0.126, "1080p":0.168, label:"Kling 3.0 Motion Control"},
+  kling26: {"480p":0.06, "720p":0.06,  "1080p":0.10,  label:"Kling 2.6 Motion Control"},
+  runway:  {"480p":0.05, "720p":0.05,  "1080p":0.05,  label:"Runway Act-Two (ra 720p)"},
+  wan_local:{"480p":0, "720p":0,    "1080p":0,     label:"Wan 2.2 Animate local RTX 5060"},
+  muse_api: {"480p":0.16,"720p":0.16, "1080p":0.16, label:"Muse Video 2 (Meta Model API)"},
+  demo:    {"480p":0, "720p":0,     "1080p":0,     label:"Chưa nối engine"}
+};
+const ENGINE_NOTES = {
+  kling3:"Nhận 1 ảnh nhân vật + 1 clip gốc 3–30 giây/đoạn, copy động tác + biểu cảm, giữ tiếng gốc. Bối cảnh lấy theo ảnh nhân vật hoặc theo clip gốc.",
+  kling26:"Giống Kling 3.0 nhưng rẻ hơn, hợp chạy nháp số lượng lớn trước khi chốt bản đẹp.",
+  runway:"Nhận ảnh nhân vật + clip diễn 3–30 giây, mạnh về mặt/khẩu hình, ra tối đa 720p rồi upscale lên Full HD ở bước cuối.",
+  wan_local:"Preset RTX 5060 8GB + RAM 32GB của anh: GGUF Q4_K_M, 480×832, đoạn 4 giây, block swap 40, offload embedding, tiled VAE. Chạy được nhưng chậm, upscale Full HD ở bước cuối.",
+  muse_api:"API chính thức của Meta (dev.meta.ai), model muse-video-2.0, nhận ảnh/clip tham chiếu. Tính tiền cả giây video đầu vào lẫn đầu ra nên ước tính khoảng $0.16/giây output khi có clip gốc. Không dùng đăng nhập tài khoản Muse app.",
+  demo:"Chỉ kiểm tra menu, chia đoạn và gói job. Chưa gọi engine nào, không tốn tiền."
+};
+
+function toast(msg){
+  const t=$("toast"); t.textContent=msg; t.style.display="block";
+  clearTimeout(t._h); t._h=setTimeout(()=>t.style.display="none",5200);
+}
+function tabs(id, key, onChange){
+  $(id).querySelectorAll("button").forEach(b=>b.onclick=()=>{
+    $(id).querySelectorAll("button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active"); state[key]=b.dataset.v; onChange(); refresh();
+  });
+}
+tabs("outfitTabs","outfitMode",()=>{
+  $("outfitImageBox").classList.toggle("hidden", state.outfitMode!=="image");
+  $("outfitTextBox").classList.toggle("hidden", state.outfitMode!=="text");
+});
+tabs("bgTabs","bgMode",()=>{
+  $("bgTextBox").classList.toggle("hidden", state.bgMode!=="new");
+});
+
+/* ---------- character ---------- */
+$("addAngles").onclick=()=>$("charFiles").click();
+$("charSelect").onchange=e=>{ if(e.target.value==="upload") $("charFiles").click(); };
+$("charFiles").onchange=e=>{
+  const files=[...e.target.files]; if(!files.length) return;
+  state.character.files=files;
+  state.character.images=files.map(f=>URL.createObjectURL(f));
+  $("charImg").src=state.character.images[0];
+  $("charNote").textContent=`Đã nạp ${files.length} ảnh nhân vật. Ảnh rõ đầu–vai–thân trên cho kết quả tốt nhất.`;
+  refresh();
+};
+
+/* ---------- outfit image ---------- */
+$("outfitDrop").onclick=()=>$("outfitFile").click();
+$("outfitFile").onchange=e=>{
+  state.outfitFile=e.target.files[0]||null;
+  $("outfitName").textContent=state.outfitFile?("Đã chọn: "+state.outfitFile.name):"";
+  refresh();
+};
+
+/* ---------- clips ---------- */
+const drop=$("clipDrop");
+drop.onclick=()=>$("clipFiles").click();
+["dragover","dragenter"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>addClips([...e.dataTransfer.files]));
+$("clipFiles").onchange=e=>addClips([...e.target.files]);
+
+function addClips(files){
+  files.filter(f=>f.type.startsWith("video/")||/\.(mp4|mov|webm)$/i.test(f.name)).forEach(file=>{
+    const clip={file,name:file.name,url:URL.createObjectURL(file),duration:null};
+    state.clips.push(clip);
+    const v=document.createElement("video");
+    v.preload="metadata"; v.src=clip.url;
+    v.onloadedmetadata=()=>{ clip.duration=v.duration; renderClips(); refresh(); };
+  });
+  renderClips(); refresh();
+}
+function segmentSeconds(){
+  return $("engine").value==="wan_local" ? 4 : 30;
+}
+function segmentsFor(d){
+  if(!d) return [];
+  const max=segmentSeconds(), out=[]; let start=0;
+  while(start<d-0.01){ const len=Math.min(max,d-start); out.push({start:+start.toFixed(2),duration:+len.toFixed(2)}); start+=len; }
+  return out;
+}
+function renderClips(){
+  const box=$("clipList"); box.innerHTML="";
+  state.clips.forEach((c,i)=>{
+    const d=c.duration;
+    const badge = d==null ? '<span class="badge warn">đang đọc…</span>'
+      : d<3 ? '<span class="badge bad">dưới 3s</span>'
+      : d>60 ? '<span class="badge bad">trên 60s</span>'
+      : segmentsFor(d).length>1 ? `<span class="badge warn">chia ${segmentsFor(d).length} đoạn</span>`
+      : '<span class="badge">OK</span>';
+    const row=document.createElement("div"); row.className="clip";
+    row.innerHTML=`<video src="${c.url}" muted playsinline preload="metadata"></video>
+      <div><div class="name">${c.name}</div>
+      <div class="meta">${d?d.toFixed(1)+" giây":""}${badge}</div></div>
+      <button class="x" title="Xoá">×</button>`;
+    row.onclick=()=>{ $("previewVideo").src=c.url; };
+    row.querySelector(".x").onclick=e=>{ e.stopPropagation(); state.clips.splice(i,1); renderClips(); refresh(); };
+    box.appendChild(row);
+  });
+  if(state.clips.length && !$("previewVideo").src) $("previewVideo").src=state.clips[0].url;
+}
+
+/* ---------- job package ---------- */
+function buildJob(){
+  const engine=$("engine").value, res=$("resolution").value;
+  const outfitText=$("outfitText").value.trim(), bgText=$("bgText").value.trim();
+  const needsRefImage = state.outfitMode!=="character" || state.bgMode==="new";
+  const promptParts=[];
+  if(state.outfitMode==="text"&&outfitText) promptParts.push("Outfit: "+outfitText);
+  if(state.outfitMode==="image") promptParts.push("Outfit: exactly as in the outfit reference image");
+  if(state.bgMode==="new"&&bgText) promptParts.push("Background: "+bgText);
+  promptParts.push("Same fictional character identity as the reference image, photorealistic, natural skin, keep original audio");
+  return {
+    app:"Motion Control Studio", version:"0.1-prototype",
+    character:{ id:state.character.id, name:state.character.name,
+                reference_images: state.character.files.length
+                  ? state.character.files.map(f=>"uploads/"+f.name)
+                  : state.character.images },
+    outfit:{ mode:state.outfitMode,
+             image: state.outfitFile ? "uploads/"+state.outfitFile.name : null,
+             description: outfitText||null },
+    background:{ mode:state.bgMode, description: state.bgMode==="new"?(bgText||null):null,
+                 background_source: state.bgMode==="original" ? "input_video" : "input_image" },
+    clips: state.clips.map(c=>({ name:c.name, file:"uploads/"+c.name,
+      duration_seconds: c.duration?+c.duration.toFixed(2):null,
+      segments: segmentsFor(c.duration) })),
+    engine:{ id:engine, label:RATES[engine].label, resolution:res,
+             character_orientation:"video", keep_original_sound:true,
+             estimated_cost_usd:+estimate().cost.toFixed(2) },
+    account_profile: activeProfile()
+      ? {label:activeProfile().label, provider:activeProfile().provider} : null,
+    local_preset: engine==="wan_local" ? {
+      machine:"Windows 11, i5-14600KF, RAM 32GB, RTX 5060 8GB",
+      model:"Wan2.2-Animate-14B-Q4_K_M.gguf", render_size:"480x832",
+      frames_per_segment:65, segment_seconds:4, blocks_to_swap:40,
+      offload_img_emb:true, offload_txt_emb:true, tiled_vae:true,
+      lora:"lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16",
+      steps:6, cfg:1, comfyui_url:$("comfyUrl").value.trim(),
+      upscale_to:"1080x1920"
+    } : null,
+    pipeline: pipelineSteps(needsRefImage),
+    pause_after_first_segment: $("pauseFirst").checked,
+    prompt: promptParts.join(". "),
+    negative_prompt:"different person, changed face, deformed hands, extra fingers, warped mouth, text, watermark",
+    status:"queued"
+  };
+}
+function pipelineSteps(needsRefImage){
+  const steps=[];
+  if(needsRefImage) steps.push("Tạo ảnh nhân vật chuẩn: giữ nguyên mặt nhân vật, thay trang phục/bối cảnh theo lựa chọn (bước vẽ ảnh, duyệt trước khi chạy video).");
+  steps.push(`Cắt mỗi clip gốc thành đoạn ≤${segmentSeconds()} giây (giữ nguyên tiếng).`);
+  steps.push("Gửi từng đoạn + ảnh nhân vật vào engine Motion Control để copy động tác, biểu cảm, khẩu hình.");
+  if($("pauseFirst").checked) steps.push("Dừng sau đoạn 1, cho anh xem duyệt rồi mới chạy các đoạn còn lại.");
+  steps.push("Ghép các đoạn, gắn lại tiếng gốc, upscale Full HD, xuất MP4 9:16 vào thư mục outputs/.");
+  return steps;
+}
+function estimate(){
+  const engine=$("engine").value, res=$("resolution").value;
+  const seconds=state.clips.reduce((s,c)=>s+(c.duration||0),0);
+  return {seconds, cost:seconds*(RATES[engine][res]||0)};
+}
+function refresh(){
+  const engine=$("engine").value;
+  $("apiKeyBox").classList.toggle("hidden", ["wan_local","demo"].includes(engine));
+  $("comfyBox").classList.toggle("hidden", engine!=="wan_local");
+  $("engineNote").textContent=ENGINE_NOTES[engine];
+  const est=estimate();
+  $("cost").value=`${est.seconds.toFixed(1)} giây · khoảng $${est.cost.toFixed(2)}`;
+  const segCount=state.clips.reduce((s,c)=>s+segmentsFor(c.duration).length,0);
+  $("kvClips").textContent=`${state.clips.length} clip · ${est.seconds.toFixed(1)} giây`;
+  $("kvSegments").textContent=segCount?`${segCount} đoạn (mỗi đoạn ≤${segmentSeconds()} giây)`:"—";
+  $("kvOutfit").textContent={character:"Như ảnh nhân vật",image:"Theo ảnh trang phục",text:"Theo mô tả"}[state.outfitMode];
+  $("kvBg").textContent=state.bgMode==="original"?"Như clip gốc":("Bối cảnh mới"+($("bgText").value.trim()?": "+$("bgText").value.trim():""));
+  $("kvPause").textContent=$("pauseFirst").checked?"Có":"Không";
+  $("clipSummary").textContent=state.clips.length
+    ? `Tổng ${est.seconds.toFixed(1)} giây, chia thành ${segCount} đoạn gửi engine.`
+    : "Chưa có clip nào. Local RTX 5060 chia đoạn 4 giây; API chia đoạn tối đa 30 giây.";
+  const job=buildJob();
+  $("pipeline").innerHTML=job.pipeline.map(s=>`<li>${s}</li>`).join("");
+  $("jobPreview").textContent=JSON.stringify(job,null,2);
+}
+["engine","resolution","pauseFirst"].forEach(id=>$(id).addEventListener("change",refresh));
+["outfitText","bgText"].forEach(id=>$(id).addEventListener("input",refresh));
+$("apiKey").value=localStorage.getItem("mc_api_key")||"";
+$("apiKey").addEventListener("change",e=>localStorage.setItem("mc_api_key",e.target.value));
+
+/* ---------- create job: upload files to local server, save job JSON ---------- */
+async function upload(file){
+  const r=await fetch("/api/upload?name="+encodeURIComponent(file.name),
+                      {method:"PUT",body:file});
+  if(!r.ok) throw new Error("Upload lỗi: "+file.name);
+  return r.json();
+}
+$("createJob").onclick=async()=>{
+  if(!state.clips.length) return toast("Anh thêm ít nhất 1 clip gốc trước đã.");
+  const bad=state.clips.filter(c=>c.duration&&(c.duration<3||c.duration>60));
+  if(bad.length) return toast("Có clip ngoài khoảng 3–60 giây: "+bad.map(c=>c.name).join(", "));
+  const btn=$("createJob"); btn.disabled=true; btn.textContent="Đang nạp file vào máy…";
+  try{
+    for(const f of state.character.files) await upload(f);
+    if(state.outfitFile) await upload(state.outfitFile);
+    for(const c of state.clips) await upload(c.file);
+    const r=await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},
+                                    body:JSON.stringify(buildJob())});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||"Tạo job thất bại");
+    toast("Đã tạo hàng đợi: "+data.job.id+". File nằm trong uploads/, job nằm trong jobs/ trên máy anh.");
+    loadJobs();
+  }catch(e){
+    toast("Chưa tạo được job: "+e.message+" (app cần chạy bằng server.py, không mở trực tiếp file HTML)");
+  }finally{
+    btn.disabled=false; btn.textContent="Tạo hàng đợi xử lý";
+  }
+};
+async function loadJobs(){
+  try{
+    const data=await (await fetch("/api/jobs")).json();
+    if(!data.jobs.length) return;
+    $("jobs").innerHTML=data.jobs.map(j=>`
+      <div class="job"><div class="top">
+        <b>${j.id}</b><span class="status">${j.status}</span></div>
+        <div class="note">${j.engine.label} · ${j.engine.resolution} ·
+          ${j.clips.length} clip · ước tính $${j.engine.estimated_cost_usd} ·
+          ${j.created_at||""}</div></div>`).join("");
+  }catch(e){/* mo bang file:// thi khong co server */}
+}
+/* ---------- account / API profiles (key stays in this browser only) ---------- */
+function loadProfiles(){
+  try{ return JSON.parse(localStorage.getItem("mc_profiles")||"[]"); }catch(e){ return []; }
+}
+function saveProfiles(list){ localStorage.setItem("mc_profiles",JSON.stringify(list)); }
+function activeProfile(){
+  const list=loadProfiles(), id=localStorage.getItem("mc_active_profile");
+  return list.find(p=>p.id===id)||list[0]||null;
+}
+function renderProfiles(){
+  const list=loadProfiles(), act=activeProfile();
+  $("profileList").innerHTML=list.length?list.map(p=>`
+    <div class="job"><div class="top">
+      <b>${p.label}</b><span class="status">${act&&p.id===act.id?"đang dùng":""}</span></div>
+      <div class="note">${RATES[p.provider]?RATES[p.provider].label:p.provider}
+        ${p.key?"· key ••••"+p.key.slice(-4):"· không cần key"}</div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="useProfile('${p.id}')">Dùng hồ sơ này</button>
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="deleteProfile('${p.id}')">Xoá</button>
+      </div></div>`).join("")
+    : '<p class="note">Chưa có hồ sơ nào. Chạy local thì không cần thêm.</p>';
+}
+window.useProfile=id=>{
+  localStorage.setItem("mc_active_profile",id);
+  const p=activeProfile();
+  if(p){ $("engine").value=p.provider; $("apiKey").value=p.key||""; }
+  renderProfiles(); renderClips(); refresh();
+};
+window.deleteProfile=id=>{
+  saveProfiles(loadProfiles().filter(p=>p.id!==id)); renderProfiles(); refresh();
+};
+$("addBulk").onclick=()=>{
+  const keys=$("bulkKeys").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!keys.length) return toast("Anh dán ít nhất một API key, mỗi dòng một key.");
+  const list=loadProfiles(), provider=$("profileProvider").value;
+  const existing=new Set(list.map(p=>p.key));
+  let added=0;
+  keys.forEach((key,i)=>{
+    if(existing.has(key)) return;
+    list.push({id:Date.now().toString(36)+i,
+               label:(RATES[provider]?RATES[provider].label:provider)+" "+(list.length+1),
+               provider,key});
+    added++;
+  });
+  saveProfiles(list); $("bulkKeys").value="";
+  renderProfiles(); refresh();
+  toast(added?("Đã thêm "+added+" hồ sơ API key. Anh bấm 'Dùng hồ sơ này' để chọn key đang bật.")
+             :"Các key này đã có trong danh sách rồi.");
+};
+$("addProfile").onclick=()=>{
+  const label=$("profileLabel").value.trim();
+  if(!label) return toast("Anh đặt tên hồ sơ trước đã.");
+  const list=loadProfiles();
+  const p={id:Date.now().toString(36),label,provider:$("profileProvider").value,
+           key:$("profileKey").value.trim()};
+  list.push(p); saveProfiles(list);
+  localStorage.setItem("mc_active_profile",p.id);
+  $("profileLabel").value=""; $("profileKey").value="";
+  useProfile(p.id);
+  toast("Đã thêm hồ sơ "+label+". Key chỉ lưu trên máy anh.");
+};
+/* ---------- publish package (manual approval, own Page + own affiliate link) ---------- */
+function refreshPublish(){
+  const link=$("pubAffiliate").value.trim(), product=$("pubProduct").value.trim();
+  $("pubComment").value = link
+    ? `Link ${product||"sản phẩm"} ở đây nha: ${link}`
+    : "Dán link affiliate Shopee của anh vào ô trên, bình luận sẽ tự soạn tại đây.";
+}
+["pubAffiliate","pubProduct"].forEach(id=>$(id).addEventListener("input",refreshPublish));
+async function copyText(id,label){
+  try{ await navigator.clipboard.writeText($(id).value); toast("Đã sao chép "+label+"."); }
+  catch(e){ $(id).select(); toast("Anh bấm Ctrl+C để sao chép "+label+"."); }
+}
+$("copyCaption").onclick=()=>copyText("pubCaption","caption");
+$("copyComment").onclick=()=>copyText("pubComment","bình luận + link");
+$("savePublish").onclick=async()=>{
+  if(!$("pubAffiliate").value.trim()) return toast("Anh dán link affiliate Shopee của anh trước đã.");
+  const pkg={app:"Motion Control Studio",type:"publish_package",status:"waiting_approval",
+    page:$("pubPage").value.trim(),product:$("pubProduct").value.trim(),
+    origin_link:$("pubOrigin").value.trim(),affiliate_link:$("pubAffiliate").value.trim(),
+    caption:$("pubCaption").value.trim(),first_comment:$("pubComment").value.trim(),
+    clips:state.clips.map(c=>c.name)};
+  try{
+    const r=await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},
+                                    body:JSON.stringify(pkg)});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||"Lưu thất bại");
+    $("pubNote").textContent="Đã lưu gói đăng bài "+data.job.id+" ở trạng thái chờ anh duyệt.";
+    loadJobs();
+  }catch(e){ toast("Chưa lưu được: "+e.message); }
+};
+/* ---------- reference video list (manual import, no scraping/downloading) ---------- */
+function loadRefs(){ try{return JSON.parse(localStorage.getItem("mc_refs")||"[]")}catch(e){return[]} }
+function saveRefs(list){ localStorage.setItem("mc_refs",JSON.stringify(list)); }
+function filteredRefs(){
+  const kw=$("refKeyword").value.trim().toLowerCase();
+  const min=parseInt(($("refMinViews").value||"0").replace(/\D/g,""))||0;
+  const days=parseInt($("refRange").value)||0;
+  const cutoff=days?Date.now()-days*86400000:0;
+  let list=loadRefs().filter(r=>{
+    if(kw && !(r.title+" "+r.url).toLowerCase().includes(kw)) return false;
+    if(min && r.views!=null && r.views<min) return false;
+    if(days && r.date && new Date(r.date).getTime()<cutoff) return false;
+    return true;
+  });
+  list.sort((a,b)=>$("refSort").value==="views"
+    ? (b.views||0)-(a.views||0)
+    : String(b.date||"").localeCompare(String(a.date||"")));
+  return list;
+}
+function renderRefs(){
+  const all=loadRefs(), list=filteredRefs();
+  $("refSummary").textContent=all.length
+    ? `Đang giữ ${all.length} link, bộ lọc hiện tại khớp ${list.length} link.`
+    : "Chưa có link tham chiếu nào.";
+  $("refList").innerHTML=list.map(r=>`
+    <div class="job"><div class="top">
+      <b>${r.platform}</b><span class="status">${r.status}</span></div>
+      <div class="note">${r.title||"(chưa có tiêu đề)"}
+        ${r.views!=null?"· "+r.views.toLocaleString("vi-VN")+" lượt xem":""}
+        ${r.date?"· "+r.date:""}</div>
+      <div class="note"><a href="${r.url}" target="_blank" rel="noreferrer" style="color:#7fc4f5">${r.url}</a></div>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="cycleRef('${r.id}')">Đổi trạng thái</button>
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="deleteRef('${r.id}')">Xoá</button>
+      </div></div>`).join("");
+}
+window.cycleRef=id=>{
+  const order=["chưa xem","đã chọn tham chiếu","đã clone format","bỏ qua"];
+  const list=loadRefs(), r=list.find(x=>x.id===id);
+  if(r) r.status=order[(order.indexOf(r.status)+1)%order.length];
+  saveRefs(list); renderRefs();
+};
+window.deleteRef=id=>{ saveRefs(loadRefs().filter(x=>x.id!==id)); renderRefs(); };
+$("refAdd").onclick=()=>{
+  const lines=$("refInput").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length) return toast("Anh dán ít nhất một link video tham chiếu.");
+  const list=loadRefs(), seen=new Set(list.map(r=>r.url));
+  let added=0, dup=0;
+  lines.forEach((line,i)=>{
+    const parts=line.split("|").map(x=>x.trim());
+    const url=parts[0];
+    if(!/^https?:\/\//i.test(url)) return;
+    if(seen.has(url)){ dup++; return; }
+    seen.add(url);
+    list.push({id:Date.now().toString(36)+i,url,
+      platform:/tiktok/i.test(url)?"TikTok":/facebook|fb\.watch/i.test(url)?"Facebook":"Khác",
+      title:parts[1]||"",views:parts[2]?parseInt(parts[2].replace(/\D/g,""))||null:null,
+      date:parts[3]||"",status:"chưa xem"});
+    added++;
+  });
+  saveRefs(list); $("refInput").value=""; renderRefs();
+  toast(`Đã thêm ${added} link${dup?`, bỏ ${dup} link trùng`:""}.`);
+};
+$("refExport").onclick=()=>{
+  const rows=[["platform","title","views","date","status","url"],
+    ...filteredRefs().map(r=>[r.platform,r.title,r.views??"",r.date,r.status,r.url])];
+  const csv=rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+  a.download="danh-sach-video-tham-chieu.csv"; a.click();
+  URL.revokeObjectURL(a.href);
+};
+$("refClear").onclick=()=>{ saveRefs([]); renderRefs(); };
+["refKeyword","refMinViews","refSort","refRange"].forEach(id=>{
+  $(id).addEventListener("input",renderRefs); $(id).addEventListener("change",renderRefs);
+});
+/* ---------- scene & dialogue storyboard (one video at a time) ---------- */
+function loadScenes(){ try{return JSON.parse(localStorage.getItem("mc_scenes")||"[]")}catch(e){return[]} }
+function saveScenes(list){ localStorage.setItem("mc_scenes",JSON.stringify(list)); }
+function renderScenes(){
+  const list=loadScenes();
+  $("sceneList").innerHTML=list.map((sc,i)=>`
+    <div class="job"><div class="top"><b>Cảnh ${i+1}</b>
+      <span class="status">${sc.start}s → ${sc.end}s</span></div>
+      <div class="grid2">
+        <div><label class="small">Bắt đầu (giây)</label>
+          <input type="text" value="${sc.start}" onchange="editScene(${i},'start',this.value)"></div>
+        <div><label class="small">Kết thúc (giây)</label>
+          <input type="text" value="${sc.end}" onchange="editScene(${i},'end',this.value)"></div>
+      </div>
+      <label class="small" style="margin-top:8px">Lời thoại cảnh này
+        (${(sc.dialogue||"").length} ký tự)</label>
+      <textarea onchange="editScene(${i},'dialogue',this.value)"
+        placeholder="Viết lại lời thoại cho nhân vật của anh">${sc.dialogue||""}</textarea>
+      <label class="small" style="margin-top:8px">Ghi chú hình ảnh / sản phẩm khóa</label>
+      <input type="text" value="${(sc.note||"").replace(/"/g,"&quot;")}"
+        onchange="editScene(${i},'note',this.value)"
+        placeholder="Ví dụ: giữ nguyên sản phẩm, nền bếp, góc trung cảnh thoáng">
+      <button class="btn ghost" onclick="deleteScene(${i})">Xoá cảnh ${i+1}</button>
+    </div>`).join("");
+  const total=list.length?Math.max(...list.map(x=>parseFloat(x.end)||0)):0;
+  $("sceneSummary").textContent=list.length
+    ? `${list.length} cảnh, phủ tới giây ${total}. Kiểm tra lời thoại vừa nhịp nói trước khi render.`
+    : "Chưa có cảnh nào. Thêm clip gốc rồi bấm Tự chia cảnh, hoặc thêm cảnh thủ công.";
+}
+window.editScene=(i,key,value)=>{
+  const list=loadScenes(); if(!list[i]) return;
+  list[i][key]=(key==="start"||key==="end")?(parseFloat(value)||0):value;
+  saveScenes(list); renderScenes();
+};
+window.deleteScene=i=>{ const list=loadScenes(); list.splice(i,1); saveScenes(list); renderScenes(); };
+$("sceneAdd").onclick=()=>{
+  const list=loadScenes();
+  const start=list.length?(parseFloat(list[list.length-1].end)||0):0;
+  const step=parseFloat($("sceneSeconds").value)||5;
+  list.push({start,end:+(start+step).toFixed(2),dialogue:"",note:""});
+  saveScenes(list); renderScenes();
+};
+$("sceneAuto").onclick=()=>{
+  const clip=state.clips[0];
+  if(!clip||!clip.duration) return toast("Anh thêm clip gốc ở mục Clip gốc trước đã.");
+  const step=Math.max(1,parseFloat($("sceneSeconds").value)||5);
+  const list=[];
+  for(let t=0;t<clip.duration;t+=step)
+    list.push({start:+t.toFixed(2),end:+Math.min(clip.duration,t+step).toFixed(2),dialogue:"",note:""});
+  saveScenes(list); renderScenes();
+  toast(`Đã chia ${list.length} cảnh cho clip ${clip.name}.`);
+};
+$("sceneSave").onclick=async()=>{
+  const list=loadScenes();
+  if(!list.length) return toast("Chưa có cảnh nào để lưu.");
+  const pkg={app:"Motion Control Studio",type:"storyboard",status:"waiting_approval",
+    mode:$("sceneMode").value,voice_rhythm:$("voiceRhythm").value,
+    voice_profile:$("voiceProfile").value.trim(),
+    clip:state.clips[0]?state.clips[0].name:"",scenes:list};
+  try{
+    const r=await fetch("/api/jobs",{method:"POST",headers:{"Content-Type":"application/json"},
+                                    body:JSON.stringify(pkg)});
+    const data=await r.json();
+    if(!r.ok) throw new Error(data.error||"Lưu thất bại");
+    toast("Đã lưu storyboard "+data.job.id+" chờ anh duyệt.");
+    loadJobs();
+  }catch(e){ toast("Chưa lưu được: "+e.message); }
+};
+/* ---------- v1.0 framework modules ---------- */
+window.goMod=id=>{const el=document.getElementById(id); if(el) el.scrollIntoView({behavior:"smooth",block:"start"});};
+function loadList(key){ try{return JSON.parse(localStorage.getItem(key)||"[]")}catch(e){return[]} }
+function saveList(key,list){ localStorage.setItem(key,JSON.stringify(list)); }
+function esc(x){ return String(x??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function downloadText(name,text,type){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:type||"text/plain;charset=utf-8"}));
+  a.download=name; a.click(); URL.revokeObjectURL(a.href);
+}
+function toCsv(rows){ return "\ufeff"+rows.map(r=>r.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",")).join("\n"); }
+
+/* projects */
+function renderProjects(){
+  const list=loadList("mc_projects"), active=localStorage.getItem("mc_active_project")||"";
+  $("projectList").innerHTML=list.length?list.map(pr=>`
+    <div class="job"><div class="top"><b>${esc(pr.name)}</b>
+      <span class="status">${pr.id===active?"đang chọn":"dự án"}</span></div>
+      <div class="note">Final: ${esc(pr.final||"—")}<br>Trung gian: ${esc(pr.work||"—")}
+      ${pr.note?"<br>"+esc(pr.note):""}</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="selectProject('${pr.id}')">Chọn dự án</button>
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="deleteProject('${pr.id}')">Xoá</button>
+      </div></div>`).join(""):'<p class="note">Chưa có dự án nào.</p>';
+}
+window.selectProject=id=>{localStorage.setItem("mc_active_project",id);renderProjects();toast("Đã chọn dự án.");};
+window.deleteProject=id=>{saveList("mc_projects",loadList("mc_projects").filter(x=>x.id!==id));renderProjects();};
+$("projectAdd").onclick=()=>{
+  const name=$("projectName").value.trim();
+  if(!name) return toast("Anh nhập tên dự án trước đã.");
+  const list=loadList("mc_projects");
+  const pr={id:Date.now().toString(36),name,final:$("projectFinal").value.trim(),
+            work:$("projectWork").value.trim(),note:$("projectNote").value.trim()};
+  list.push(pr); saveList("mc_projects",list);
+  localStorage.setItem("mc_active_project",pr.id);
+  ["projectName","projectFinal","projectWork","projectNote"].forEach(id=>$(id).value="");
+  renderProjects(); toast("Đã tạo dự án "+name+".");
+};
+
+/* character profiles */
+function renderCharProfiles(){
+  const list=loadList("mc_characters");
+  $("charProfileList").innerHTML=list.length?list.map((c,i)=>`
+    <div class="job"><div class="top"><b>${esc(c.name)}</b><span class="status">nhân vật</span></div>
+      <div class="note">${esc(c.look)}<br>Trang phục: ${esc(c.outfit||"—")}<br>Giọng: ${esc(c.voice||"—")}</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="useCharProfile(${i})">Dùng hồ sơ này</button>
+        <button class="btn ghost" style="margin:0;padding:8px" onclick="deleteCharProfile(${i})">Xoá</button>
+      </div></div>`).join(""):'<p class="note">Chưa có hồ sơ nhân vật nào ngoài Em gái 1 mặc định.</p>';
+}
+window.useCharProfile=i=>{
+  const c=loadList("mc_characters")[i]; if(!c) return;
+  $("voiceProfile").value=c.voice||"";
+  toast("Đã điền hồ sơ giọng của "+c.name+" vào storyboard.");
+  goMod("mod-scenes");
+};
+window.deleteCharProfile=i=>{
+  const list=loadList("mc_characters"); list.splice(i,1);
+  saveList("mc_characters",list); renderCharProfiles();
+};
+$("charProfileAdd").onclick=()=>{
+  const name=$("charProfileName").value.trim();
+  if(!name) return toast("Anh nhập tên nhân vật trước đã.");
+  const list=loadList("mc_characters");
+  list.push({name,look:$("charProfileLook").value.trim(),
+             outfit:$("charProfileOutfit").value.trim(),voice:$("charProfileVoice").value.trim()});
+  saveList("mc_characters",list); renderCharProfiles();
+  toast("Đã lưu hồ sơ nhân vật "+name+".");
+};
+
+/* schedule */
+function renderSchedule(){
+  const list=loadList("mc_schedule");
+  $("scheduleList").innerHTML=list.length?list.map((x,i)=>`
+    <div class="job"><div class="top"><b>${esc(x.when)}</b><span class="status">${esc(x.status)}</span></div>
+      <div class="note">${esc(x.page)} · ${esc(x.item)}</div>
+      <button class="btn ghost" style="padding:8px" onclick="deleteSchedule(${i})">Xoá mục này</button>
+    </div>`).join(""):'<p class="note">Chưa có lịch đăng nào.</p>';
+}
+window.deleteSchedule=i=>{
+  const list=loadList("mc_schedule"); list.splice(i,1);
+  saveList("mc_schedule",list); renderSchedule();
+};
+$("scheduleAdd").onclick=()=>{
+  if(!$("scheduleWhen").value.trim()||!$("scheduleItem").value.trim())
+    return toast("Anh nhập ngày giờ và video/sản phẩm trước đã.");
+  const list=loadList("mc_schedule");
+  list.push({when:$("scheduleWhen").value.trim(),page:$("schedulePage").value.trim(),
+             item:$("scheduleItem").value.trim(),status:$("scheduleStatus").value});
+  list.sort((a,b)=>a.when.localeCompare(b.when));
+  saveList("mc_schedule",list); renderSchedule(); toast("Đã thêm vào lịch đăng.");
+};
+$("scheduleExport").onclick=()=>downloadText("lich-dang-reels.csv",
+  toCsv([["when","page","item","status"],
+         ...loadList("mc_schedule").map(x=>[x.when,x.page,x.item,x.status])]),"text/csv;charset=utf-8");
+
+/* commission */
+function renderCommission(){
+  const list=loadList("mc_commission");
+  const clicks=list.reduce((n,x)=>n+(x.clicks||0),0);
+  const orders=list.reduce((n,x)=>n+(x.orders||0),0);
+  const money=list.reduce((n,x)=>n+(x.commission||0),0);
+  $("commissionSummary").textContent=list.length
+    ? `Tổng: ${clicks.toLocaleString("vi-VN")} click · ${orders.toLocaleString("vi-VN")} đơn · ${money.toLocaleString("vi-VN")} VNĐ hoa hồng.`
+    : "Chưa có số liệu hoa hồng nào.";
+  $("commissionList").innerHTML=list.map((x,i)=>`
+    <div class="job"><div class="top"><b>${esc(x.product)}</b>
+      <span class="status">${(x.commission||0).toLocaleString("vi-VN")} VNĐ</span></div>
+      <div class="note">${esc(x.date)} · ${x.clicks||0} click · ${x.orders||0} đơn</div>
+      <button class="btn ghost" style="padding:8px" onclick="deleteCommission(${i})">Xoá dòng này</button>
+    </div>`).join("");
+}
+window.deleteCommission=i=>{
+  const list=loadList("mc_commission"); list.splice(i,1);
+  saveList("mc_commission",list); renderCommission();
+};
+$("commissionAdd").onclick=()=>{
+  const lines=$("commissionInput").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!lines.length) return toast("Anh dán ít nhất một dòng số liệu.");
+  const list=loadList("mc_commission"); let added=0;
+  lines.forEach(line=>{
+    const p=line.split("|").map(x=>x.trim());
+    if(p.length<2) return;
+    const num=v=>parseInt(String(v||"").replace(/\D/g,""))||0;
+    list.push({date:p[0],product:p[1],clicks:num(p[2]),orders:num(p[3]),commission:num(p[4])});
+    added++;
+  });
+  saveList("mc_commission",list); $("commissionInput").value="";
+  renderCommission(); toast("Đã thêm "+added+" dòng hoa hồng.");
+};
+$("commissionExport").onclick=()=>downloadText("hoa-hong-affiliate.csv",
+  toCsv([["date","product","clicks","orders","commission_vnd"],
+         ...loadList("mc_commission").map(x=>[x.date,x.product,x.clicks,x.orders,x.commission])]),
+  "text/csv;charset=utf-8");
+
+/* workspace backup (no API keys) */
+const workspaceKeys=["mc_projects","mc_characters","mc_schedule","mc_commission","mc_refs","mc_scenes"];
+$("workspaceExport").onclick=()=>{
+  const data={app:"Motion Control Studio",version:"1.0",exported_at:new Date().toISOString()};
+  workspaceKeys.forEach(k=>data[k]=loadList(k));
+  downloadText("motion-control-workspace.json",JSON.stringify(data,null,2),"application/json");
+};
+$("workspaceImportBtn").onclick=()=>$("workspaceImport").click();
+$("workspaceImport").onchange=async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{
+    const data=JSON.parse(await file.text());
+    workspaceKeys.forEach(k=>{ if(Array.isArray(data[k])) saveList(k,data[k]); });
+    renderProjects(); renderCharProfiles(); renderSchedule();
+    renderCommission(); renderRefs(); renderScenes();
+    toast("Đã khôi phục khung dữ liệu từ file sao lưu.");
+  }catch(err){ toast("File sao lưu không đọc được."); }
+};
+
+$("moduleStatus").innerHTML=
+  "<b>Trạng thái khung:</b> dự án, tham chiếu, storyboard, nhân vật/giọng, đăng Reels, "+
+  "lịch đăng, hoa hồng và hàng đợi đã dùng được ở mức quản lý/duyệt. "+
+  "Phần còn chờ nối thật là engine render: ComfyUI Wan Animate local trên máy anh "+
+  "hoặc API key chính thức của Meta/Kling/Runway.";
+/* ---------- GitHub self-update ---------- */
+async function loadUpdateConfig(){
+  try{
+    const r=await fetch("/api/update/config"); const d=await r.json();
+    if(d.repo) $("updateRepo").value=d.repo;
+    if(d.branch) $("updateBranch").value=d.branch;
+    $("updateStatus").textContent="Phiên bản hiện tại: v"+d.version+
+      (d.repo?(" · Repository: "+d.repo):" · Chưa lưu repository GitHub.");
+  }catch(e){ $("updateStatus").textContent="Chưa đọc được phiên bản hiện tại."; }
+}
+function updateParams(){
+  return {repo:$("updateRepo").value.trim(),branch:$("updateBranch").value.trim()||"main"};
+}
+$("updateSave").onclick=async()=>{
+  const r=await fetch("/api/update/config",{method:"POST",
+    headers:{"Content-Type":"application/json"},body:JSON.stringify(updateParams())});
+  const d=await r.json();
+  if(!r.ok) return toast(d.error||"Chưa lưu được repository.");
+  toast("Đã lưu repository "+d.repo+"."); loadUpdateConfig();
+};
+$("updateCheck").onclick=async()=>{
+  const {repo,branch}=updateParams();
+  if(!repo) return toast("Anh nhập repository dạng owner/repo trước đã.");
+  $("updateStatus").textContent="Đang kiểm tra bản mới trên GitHub…";
+  try{
+    const r=await fetch("/api/update/check?repo="+encodeURIComponent(repo)+
+                        "&branch="+encodeURIComponent(branch));
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||"Kiểm tra thất bại");
+    $("updateApply").disabled=!d.update_available;
+    $("updateStatus").textContent=d.update_available
+      ? `Có bản mới v${d.latest} (đang dùng v${d.current}). Bấm Cập nhật ngay.`
+      : `Anh đang dùng bản mới nhất v${d.current}.`;
+  }catch(e){ $("updateStatus").textContent=e.message; }
+};
+$("updateApply").onclick=async()=>{
+  $("updateApply").disabled=true;
+  $("updateStatus").textContent="Đang tải bản mới từ GitHub và sao lưu bản cũ…";
+  try{
+    const r=await fetch("/api/update/apply",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(updateParams())});
+    const d=await r.json();
+    if(!r.ok) throw new Error(d.error||"Cập nhật thất bại");
+    if(!d.updated){ $("updateStatus").textContent="Anh đang dùng bản mới nhất v"+d.current+"."; return; }
+    $("updateStatus").textContent="Đã cập nhật lên v"+d.version+". App đang khởi động lại…";
+    const wait=setInterval(async()=>{
+      try{
+        const h=await (await fetch("/api/health")).json();
+        if(h.version===d.version){ clearInterval(wait); location.reload(); }
+      }catch(e){}
+    },1200);
+  }catch(e){
+    $("updateStatus").textContent=e.message;
+    $("updateApply").disabled=false;
+  }
+};
+loadUpdateConfig();
+renderProjects(); renderCharProfiles(); renderSchedule(); renderCommission();
+renderScenes();
+renderRefs();
+refreshPublish();
+renderProfiles();
+refresh(); loadJobs();
+</script>
+</body>
+</html>
