@@ -1,0 +1,17 @@
+# Du lieu tren may nguoi dung - khong dua len GitHub
+uploads/*
+!uploads/.gitkeep
+jobs/*
+!jobs/.gitkeep
+outputs/*
+!outputs/.gitkeep
+backups/
+update-config.json
+__pycache__/
+*.pyc
+.env
+*.key
+*.zip
+
+# Anh nhan vat mac dinh giu tren may anh, khong dua len GitHub cong khai
+assets/em-gai-1.webp
