@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<style>
+  body{width:340px;margin:0;padding:14px;background:#0e1c2c;color:#eaf2fa;
+       font-family:"Segoe UI",system-ui,sans-serif}
+  h1{font-size:16px;margin:0 0 6px}
+  p{color:#93a9bf;font-size:12.5px;line-height:1.45}
+  textarea{width:100%;box-sizing:border-box;min-height:110px;background:#0a1826;color:#eaf2fa;
+           border:1px solid #1e3a55;border-radius:9px;padding:10px;font:inherit}
+  button{width:100%;margin-top:10px;padding:11px;border:0;border-radius:9px;
+         background:#1f6fb4;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+  button.ghost{background:transparent;border:1px solid #1e3a55;color:#eaf2fa}
+  #msg{font-size:12.5px;color:#7fe3a0;min-height:18px}
+</style>
+</head>
+<body>
+  <h1>Motion Control Helper</h1>
+  <p>Dán caption hoặc bình luận + link đã soạn trong app vào đây, bấm vào ô nhập
+     trên trang Facebook/Shopee của anh, rồi bấm nút điền. Anh tự kiểm tra và tự bấm đăng.
+     Extension không đọc cookie, không lấy mật khẩu, không tự đăng bài.</p>
+  <textarea id="text" placeholder="Caption hoặc bình luận + link affiliate của anh"></textarea>
+  <button id="fill">Điền vào ô đang chọn</button>
+  <button id="copy" class="ghost">Sao chép nội dung</button>
+  <p id="msg"></p>
+  <script src="popup.js"></script>
+</body>
+</html>
