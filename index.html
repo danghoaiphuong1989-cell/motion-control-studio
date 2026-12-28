@@ -153,7 +153,7 @@
   <!-- ============ RIGHT: engine / preview / queue ============ -->
   <section class="right">
     <div class="card" id="mod-home">
-      <h3>Khung tính năng Motion Control Studio v1.2.5</h3>
+      <h3>Khung tính năng Motion Control Studio v1.2.6</h3>
       <p class="note" style="margin-top:0">Một app local cho toàn bộ quy trình của anh:
         dự án → tham chiếu → storyboard → Motion Control → duyệt đoạn 1 → đăng Reels →
         theo dõi hoa hồng. Chạy tuần tự từng video bằng Wan Animate local hoặc một
@@ -492,7 +492,7 @@
              style="width:54px;height:72px;object-fit:cover;border-radius:8px">
         <div style="flex:1">
           <input type="file" id="comfyCharFile" accept="image/*">
-          <div class="note" id="comfyCharName">Đang dùng ảnh mặc định: Em gái 1. Chọn ảnh khác để thay nhân vật/trang phục/bối cảnh cho lần render này.</div>
+          <div class="note" id="comfyCharName">Chưa chọn ảnh riêng: app sẽ dùng ảnh trang phục ở cột trái nếu anh đã chọn, không thì dùng Em gái 1 mặc định.</div>
         </div>
       </div>
       <label class="small" style="margin-top:12px">Mô tả cảnh (tiếng Anh cho model hiểu tốt hơn)</label>
@@ -1196,7 +1196,7 @@ $("comfyCheck").onclick=async()=>{
         ". Anh chạy install-comfyui-wan.bat để cài phần còn thiếu.";
   }catch(e){ $("comfyStatus").textContent=e.message; }
 };
-let comfyCharPath="assets/em-gai-1.webp";
+let comfyCharPath="assets/em-gai-1.webp", comfyCharChosen=false;
 $("comfyCharFile").onchange=async e=>{
   const f=e.target.files[0]; if(!f) return;
   $("comfyCharName").textContent="Đang đưa ảnh "+f.name+" vào app…";
@@ -1204,7 +1204,7 @@ $("comfyCharFile").onchange=async e=>{
     const up=await fetch("/api/upload?name="+encodeURIComponent(f.name),{method:"PUT",body:f});
     const d=await up.json();
     if(!up.ok) throw new Error(d.error||"Đưa ảnh vào app thất bại");
-    comfyCharPath=d.file;
+    comfyCharPath=d.file; comfyCharChosen=true;
     $("comfyCharPreview").src="/"+d.file;
     $("comfyCharName").textContent="Ảnh nhân vật lần render này: "+f.name;
   }catch(err){ $("comfyCharName").textContent=err.message; }
@@ -1215,6 +1215,16 @@ $("comfyRender").onclick=async()=>{
   $("comfyRender").disabled=true;
   $("comfyStatus").textContent="Đang đưa clip gốc vào app…";
   try{
+    if(!comfyCharChosen && state.outfitFile){
+      $("comfyStatus").textContent="Đang đưa ảnh trang phục "+state.outfitFile.name+" vào app…";
+      const ou=await fetch("/api/upload?name="+encodeURIComponent(state.outfitFile.name),
+        {method:"PUT",body:state.outfitFile});
+      const od=await ou.json();
+      if(!ou.ok) throw new Error(od.error||"Đưa ảnh trang phục vào app thất bại");
+      comfyCharPath=od.file;
+      $("comfyCharPreview").src="/"+od.file;
+      $("comfyCharName").textContent="Ảnh nhân vật lần render này: "+state.outfitFile.name+" (ảnh trang phục cột trái)";
+    }
     const up=await fetch("/api/upload?name="+encodeURIComponent(clip.name),
       {method:"PUT",body:clip.file});
     const upData=await up.json();
