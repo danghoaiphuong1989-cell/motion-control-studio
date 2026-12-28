@@ -14,7 +14,7 @@ if (Test-Path (Join-Path $comfy "ComfyUI\main.py")) { $comfy = Join-Path $comfy 
 if (-not (Test-Path (Join-Path $comfy "main.py"))) { throw "Khong thay main.py trong: $comfy" }
 Write-Host "ComfyUI: $comfy"
 
-$ok = Read-Host "Se clone 4 custom nodes va tai khoang 13-15GB model. Tiep tuc? (y/n)"
+$ok = Read-Host "Se clone 4 custom nodes va tai khoang 21-23GB model. Tiep tuc? (y/n)"
 if ($ok -ne "y") { Write-Host "Da huy."; exit 0 }
 
 $nodes = Join-Path $comfy "custom_nodes"
@@ -52,9 +52,31 @@ Download "https://huggingface.co/Wan-AI/Wan2.2-Animate-14B/resolve/main/process_
 Download "https://huggingface.co/JunkyByte/easy_ViTPose/resolve/main/onnx/wholebody/vitpose-l-wholebody.onnx" `
          (Join-Path $models "detection\vitpose-l-wholebody.onnx")
 
+# VAE + text encoder FP8 + CLIP vision cho workflow Wan Animate trong app
+Download "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/Wan2_1_VAE_bf16.safetensors" `
+         (Join-Path $models "vae\Wan2_1_VAE_bf16.safetensors")
+Download "https://huggingface.co/Kijai/WanVideo_comfy/resolve/main/umt5-xxl-enc-fp8_e4m3fn.safetensors" `
+         (Join-Path $models "text_encoders\umt5-xxl-enc-fp8_e4m3fn.safetensors")
+Download "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/clip_vision/clip_vision_h.safetensors" `
+         (Join-Path $models "clip_vision\clip_vision_h.safetensors")
+
+# Cai dependencies cho custom nodes bang Python cua ComfyUI portable (neu co)
+$py = Join-Path (Split-Path $comfy) "python_embeded\python.exe"
+if (Test-Path $py) {
+  foreach ($r in $repos) {
+    $req = Join-Path $nodes "$($r[0])\requirements.txt"
+    if (Test-Path $req) {
+      Write-Host "Cai dependencies cho $($r[0])..."
+      & $py -m pip install -r $req
+    }
+  }
+} else {
+  Write-Warning "Khong thay python_embeded cua ComfyUI portable. Hay mo ComfyUI Manager de cai dependencies con thieu."
+}
+
 Write-Host ""
 Write-Host "Xong phan script lo. Buoc tiep theo:"
 Write-Host "1. Mo ComfyUI, cai dependencies cho custom nodes neu ComfyUI Manager bao thieu."
-Write-Host "2. Mo template Wan 2.2 Animate, tai not VAE/text encoder/CLIP vision/relight LoRA theo ten file template yeu cau."
-Write-Host "3. Doi loader sang GGUF Q4_K_M, preset: 480x832, 65 frame, blocks_to_swap 40, offload embedding, tiled VAE, 6 step CFG 1."
-Write-Host "4. Chay thu 1 doan 4 giay truoc khi chay ca hang doi."
+Write-Host "2. Mo app Motion Control Studio, muc Render local, bam Kiem tra ComfyUI + model."
+Write-Host "3. App da khoa san preset RTX 5060: GGUF Q4_K_M, 480x832, 65 frame, blocks_to_swap 40, offload embedding, tiled VAE, 6 step CFG 1."
+Write-Host "4. Them clip goc trong app va bam Render doan dau de duyet."
