@@ -153,7 +153,7 @@
   <!-- ============ RIGHT: engine / preview / queue ============ -->
   <section class="right">
     <div class="card" id="mod-home">
-      <h3>Khung tính năng Motion Control Studio v1.2.3</h3>
+      <h3>Khung tính năng Motion Control Studio v1.2.4</h3>
       <p class="note" style="margin-top:0">Một app local cho toàn bộ quy trình của anh:
         dự án → tham chiếu → storyboard → Motion Control → duyệt đoạn 1 → đăng Reels →
         theo dõi hoa hồng. Chạy tuần tự từng video bằng Wan Animate local hoặc một
@@ -485,6 +485,15 @@
           <input type="text" id="comfyRenderUrl" value="http://127.0.0.1:8188"></div>
         <div><label class="small">Số frame đoạn đầu (65 = khoảng 4 giây)</label>
           <input type="text" id="comfyFrames" value="65"></div>
+      </div>
+      <label class="small" style="margin-top:12px">Ảnh nhân vật cho lần render này (không chọn thì dùng Em gái 1 mặc định)</label>
+      <div style="display:flex;gap:12px;align-items:center">
+        <img id="comfyCharPreview" src="assets/em-gai-1.webp" onerror="this.src='assets/placeholder.svg'"
+             style="width:54px;height:72px;object-fit:cover;border-radius:8px">
+        <div style="flex:1">
+          <input type="file" id="comfyCharFile" accept="image/*">
+          <div class="note" id="comfyCharName">Đang dùng ảnh mặc định: Em gái 1. Chọn ảnh khác để thay nhân vật/trang phục/bối cảnh cho lần render này.</div>
+        </div>
       </div>
       <label class="small" style="margin-top:12px">Mô tả cảnh (tiếng Anh cho model hiểu tốt hơn)</label>
       <textarea id="comfyPrompt" placeholder="a young woman in pink plaid pajamas dancing in a bright room, natural realistic motion"></textarea>
@@ -1187,6 +1196,19 @@ $("comfyCheck").onclick=async()=>{
         ". Anh chạy install-comfyui-wan.bat để cài phần còn thiếu.";
   }catch(e){ $("comfyStatus").textContent=e.message; }
 };
+let comfyCharPath="assets/em-gai-1.webp";
+$("comfyCharFile").onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  $("comfyCharName").textContent="Đang đưa ảnh "+f.name+" vào app…";
+  try{
+    const up=await fetch("/api/upload?name="+encodeURIComponent(f.name),{method:"PUT",body:f});
+    const d=await up.json();
+    if(!up.ok) throw new Error(d.error||"Đưa ảnh vào app thất bại");
+    comfyCharPath=d.file;
+    $("comfyCharPreview").src="/"+d.file;
+    $("comfyCharName").textContent="Ảnh nhân vật lần render này: "+f.name;
+  }catch(err){ $("comfyCharName").textContent=err.message; }
+};
 $("comfyRender").onclick=async()=>{
   const clip=state.clips[0];
   if(!clip) return toast("Anh thêm clip gốc ở cột trái trước đã.");
@@ -1200,7 +1222,7 @@ $("comfyRender").onclick=async()=>{
     const r=await fetch("/api/comfy/render",{method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify({comfy_url:$("comfyRenderUrl").value.trim(),
-        character_image:"assets/em-gai-1.webp",clip:upData.file,
+        character_image:comfyCharPath,clip:upData.file,
         prompt:$("comfyPrompt").value.trim(),
         frames:parseInt($("comfyFrames").value)||65,width:480,height:832,fps:16})});
     const d=await r.json();
