@@ -11,6 +11,7 @@ from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs, unquote
+from assets.muse.service import get_service as get_muse_service
 
 ROOT = Path(__file__).resolve().parent
 os.chdir(ROOT)
@@ -180,8 +181,34 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def muse_local_request(self):
+        port = self.server.server_address[1]
+        hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
+        host = self.headers.get("Host", "").lower()
+        origin = self.headers.get("Origin")
+        return (host in hosts and self.headers.get("X-Muse-Local") == "1"
+                and (not origin or origin == "http://" + host)
+                and self.headers.get("Sec-Fetch-Site", "") not in ("cross-site", "same-site"))
+
+    def muse_json(self, payload, status=200):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         p = urlparse(self.path)
+        if p.path == "/api/muse/snapshot":
+            if not self.muse_local_request():
+                return self.muse_json({"ok": False, "error": "Chỉ cho phép ứng dụng local."}, 403)
+            try:
+                return self.muse_json({"ok": True, "data": get_muse_service().snapshot()})
+            except Exception as e:
+                return self.muse_json({"ok": False, "error": str(e)}, 500)
         if p.path == "/api/health":
             return self.send_json({"ok": True, "app": "Motion Control Studio",
                                    "version": current_version(),
@@ -248,6 +275,22 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         p = urlparse(self.path)
+        if p.path == "/api/muse/action":
+            if not self.muse_local_request():
+                return self.muse_json({"ok": False, "error": "Chỉ cho phép ứng dụng local."}, 403)
+            try:
+                if self.headers.get_content_type() != "application/json":
+                    raise ValueError("Chỉ nhận JSON.")
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 2_000_000:
+                    raise ValueError("Kích thước dữ liệu không hợp lệ.")
+                req = json.loads(self.rfile.read(length).decode("utf-8"))
+                if not isinstance(req, dict):
+                    raise ValueError("JSON không hợp lệ.")
+                data = get_muse_service().dispatch(req.get("action"), req.get("args", []))
+                return self.muse_json({"ok": True, "data": data})
+            except Exception as e:
+                return self.muse_json({"ok": False, "error": str(e)}, 400)
         if p.path == "/api/comfy/render":
             length = int(self.headers.get("Content-Length") or 0)
             try:

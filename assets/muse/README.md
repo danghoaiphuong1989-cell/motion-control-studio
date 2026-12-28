@@ -1,0 +1,28 @@
+# Muse Account Manager — module demo (Motion Control Studio v1.2.8)
+
+## Cách dùng
+1. Chạy `run.bat` ở thư mục Motion Control Studio (như cũ).
+2. Tại menu chính, mở **Tài khoản Muse**; hoặc chọn nút **Mở quản lý tài khoản Muse (demo)** trong phần API key.
+3. Chọn **Nạp dữ liệu mẫu** để thử nhanh. Các tài khoản example.com là giả lập.
+4. Thêm tên/email (mỗi dòng một tài khoản) hoặc Import TXT/CSV UTF-8. CSV dùng cột đầu, có thể có header email/name/account. Tối đa 500 dòng / 1 MB. Không nhập mật khẩu, key hoặc cookie.
+5. **Cài đặt** để chỉnh trạng thái, quota và mức đã dùng giả lập. Bật **Nhận tác vụ demo** để chạy mô phỏng.
+6. Chọn luồng ảnh/chữ (dùng chung 1–10) và video (1–3). Vào Hàng đợi tác vụ, tạo tác vụ gắn với một tài khoản cụ thể, rồi bấm Bắt đầu hàng đợi. Chi phí demo: chữ 1, ảnh 3, video 12; thời gian 2, 5, 10 giây. Không đủ quota hoặc tài khoản không sẵn sàng thì chờ, không tự đổi tài khoản. Tạm dừng chỉ chặn tác vụ mới. Quota trừ lúc bắt đầu, không hoàn lại khi hủy; không tự reset. Khi server khởi động lại và mở module, tác vụ đang chạy trước đó được đánh dấu gián đoạn, hàng đợi tạm dừng.
+7. Bấm **Quay lại Studio** để tiếp tục các thao tác đang làm. Đóng module không tạm dừng hàng đợi; nếu cần, bấm tạm dừng trước.
+
+## Đăng nhập thủ công (không bắt buộc)
+- Chạy `assets/muse/install-browser.bat` trên Windows (chỉ cần làm một lần). Cần Internet, Chrome hoặc Edge. Nếu chưa có, có thể dùng `python -m playwright install chromium`.
+- Bấm Đăng nhập, nhập URL HTTPS chính thức do bạn xác nhận, và tự đăng nhập trong cửa sổ Chrome/Edge riêng. Không nhập mật khẩu vào ứng dụng.
+- Đóng cửa sổ profile khi xong. Phiên có thể được lưu nếu dịch vụ cho phép. Nút Kiểm tra chỉ cập nhật thời gian kiểm tra demo, không tự xác nhận phiên hay lấy quota thật.
+- Nếu browser không mở, xem browser.log tại thư mục dữ liệu bên dưới. Chỉ chạy một server Studio tại một thời điểm.
+
+## Dữ liệu
+Windows: `%LOCALAPPDATA%\MotionControlStudio\MuseAccountManager\`.
+Linux/macOS: `~/.local/share/MotionControlStudio/MuseAccountManager/`.
+
+SQLite: accounts.db. Profile: profiles/<id>. Không nằm trong thư mục mã nguồn hoặc thư mục server HTTP. Không chia sẻ profile/cookie; dữ liệu profile không được ứng dụng mã hóa riêng. Bản standalone trước đây có thư mục riêng và không tự nhập vào module này. Xóa tài khoản sẽ xóa bản ghi và lịch sử demo, không tự xóa profile. Sao lưu SQLite khi server đã tắt. Module chỉ sử dụng cục bộ tại localhost/127.0.0.1.
+
+## Phạm vi
+Không có API Muse thật, không gửi prompt hoặc upload clip lên Muse, không render media, không xoay proxy, không tự chuyển account/né hạn mức, không trích cookie. Hàng đợi demo riêng với job Motion Control/ComfyUI. Hồ sơ API key chính thức của Studio vẫn độc lập, các engine và preset cũ không đổi. Đây không phải ứng dụng chính thức của Muse.
+
+## Cập nhật GitHub đúng cách
+Đưa thư mục `assets/muse/` đầy đủ, `index.html`, `server.py`, `version.json`, `README.md` lên repo hiện tại. Module đặt trong assets để tương thích với bộ cập nhật v1.2.7 vốn chỉ tải các file và thư mục nằm trong danh sách quản lý. Khi đã commit/push, kiểm tra phiên bản cập nhật trong app (1.2.8 là số dựa trên ZIP 1.2.7; nếu repo đã có phiên bản mới hơn thì merge và tăng version phù hợp). Không đưa lên GitHub dữ liệu cá nhân, token, cookies, video, hoặc file API key. Xem hướng dẫn cài đặt thay thế thủ công ở README gốc.

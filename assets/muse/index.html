@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Muse Account Manager</title><link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="topbar"><div class="brand"><div class="mark">M</div><div><strong>Quản lý tài khoản Muse</strong><small>Module cục bộ</small></div></div><span class="mode">● Chế độ mô phỏng</span></header>
+<main>
+<section class="heading"><div><h1>Tài khoản Muse</h1><p>Quản lý profile trình duyệt và tác vụ demo trên máy tính.</p><p id="browserSetup" hidden>Để đăng nhập thủ công, cài Playwright bằng assets/muse/install-browser.bat.</p></div><button id="seed" class="secondary">Nạp dữ liệu mẫu</button></section>
+<section class="stats">
+<article><span>Tổng tài khoản</span><strong id="total">0</strong></article>
+<article><span>Sẵn sàng nhận việc</span><strong id="ready" class="green">0</strong></article>
+<article><span>Đang chạy</span><strong id="running">0</strong></article>
+<article><span>Đang chờ</span><strong id="queued">0</strong></article>
+</section>
+<div class="tabs"><button class="tab active" data-tab="accounts">Tài khoản <span id="accountCount"></span></button><button class="tab" data-tab="tasks">Hàng đợi tác vụ <span id="taskCount"></span></button></div>
+<section id="accounts">
+<div class="toolbar">
+<input id="search" placeholder="Tìm tài khoản hoặc ghi chú..." aria-label="Tìm kiếm">
+<select id="filter" aria-label="Lọc trạng thái"><option value="">Tất cả trạng thái</option><option value="ready">Sẵn sàng</option><option value="limited">Bị giới hạn</option><option value="offline">Ngoại tuyến</option><option value="unverified">Chưa xác minh</option></select>
+<button id="checkAll" class="secondary">Kiểm tra demo</button><button id="import" class="secondary">Import TXT / CSV</button><input type="file" id="importInput" accept=".txt,.csv" hidden><button id="bulk" class="primary">+ Thêm tài khoản</button>
+</div>
+<div id="cards" class="cards"></div>
+</section>
+<section id="tasks" hidden>
+<div class="queuebar"><div><h2>Hàng đợi cục bộ</h2><p id="queueState"></p></div><button id="pause" class="secondary"></button><button id="newTask" class="primary">+ Tạo tác vụ</button></div>
+<div class="tableWrap"><table><thead><tr><th>Tác vụ</th><th>Tài khoản</th><th>Quota</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="taskRows"></tbody></table></div>
+</section>
+<footer><span>SQLite lưu trên máy • Không có kết nối API Muse</span><span id="dataPath"></span></footer>
+</main>
+<dialog id="modal"><form id="modalForm"><div class="modalhead"><h2 id="modalTitle"></h2><button type="button" id="closeModal" class="plain" aria-label="Đóng">×</button></div><div id="modalBody"></div><div class="modalfoot"><button type="button" id="cancelModal" class="secondary">Hủy</button><button id="submitModal" class="primary" type="submit">Lưu</button></div></form></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

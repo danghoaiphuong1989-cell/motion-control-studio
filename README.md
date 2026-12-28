@@ -51,3 +51,30 @@ clip gốc vào Motion Control; (3) ghép đoạn, gắn tiếng gốc, upscale.
 - `uploads/` — clip/ảnh anh nạp vào
 - `jobs/` — gói job JSON
 - `outputs/` — video kết quả (khi đã nối engine)
+
+## Mới ở v1.2.8 — Tài khoản Muse (demo)
+
+Mở **Tài khoản Muse** ở menu đầu trang hoặc trong khung API key. Module nằm ở
+`assets/muse/`, dùng lại Python local server hiện tại, không cần PyWebView.
+Phần thêm hàng loạt, trạng thái/quota demo, luồng ảnh/chữ và video, hàng đợi
+riêng, và SQLite hoạt động với thư viện chuẩn Python; chỉ tính năng mở profile
+đăng nhập thủ công cần cài Playwright qua `assets/muse/install-browser.bat`.
+
+Module không gọi API Muse thật, không tạo media thật và không tự chuyển tài khoản
+khi hết quota. Các chức năng Motion Control và ComfyUI, thư mục dữ liệu và API key
+cũ không đổi. Dữ liệu mới nằm ngoài thư mục server tại
+`%LOCALAPPDATA%\MotionControlStudio\MuseAccountManager\`.
+
+Xem [hướng dẫn module Muse](assets/muse/README.md).
+
+### Cài bản ZIP này vào app đang dùng (giữ dữ liệu)
+1. Tắt server Studio (Ctrl+C ở cửa sổ dòng lệnh), đóng app.
+2. Sao lưu toàn bộ thư mục app hiện tại.
+3. Giải nén ZIP này vào thư mục tạm. Chép đè **index.html**, **server.py**,
+   **version.json**, **README.md** vào thư mục app cũ; chép cả thư mục
+   **assets/muse/** vào dưới **assets/** của app cũ. Không thay toàn bộ assets.
+4. Giữ nguyên uploads/, jobs/, outputs/, backups/, update-config.json và
+   assets/em-gai-1.webp. Chạy lại run.bat, mở menu Tài khoản Muse.
+5. Nếu muốn dùng GitHub update: commit các file vừa nêu lên repo hiện tại,
+   không commit dữ liệu người dùng. Bản ZIP được tích hợp từ source 1.2.7;
+   nếu app hoặc repo đang mới hơn thì không ghi đè trực tiếp, cần merge trước.

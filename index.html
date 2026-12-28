@@ -83,6 +83,12 @@
   label.small{display:block;color:var(--muted);font-size:13px;margin:0 0 6px}
   .toast{position:fixed;right:18px;bottom:18px;background:#12314d;border:1px solid var(--accent2);
          color:#fff;padding:13px 16px;border-radius:11px;max-width:420px;display:none;z-index:9;line-height:1.45}
+  #museOverlay{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+    margin:0;padding:0;border:0;background:var(--bg);color:var(--text)}
+  #museOverlay[open]{display:flex;flex-direction:column}
+  #museOverlay .muse-overlay-bar{display:flex;align-items:center;justify-content:space-between;
+    gap:12px;padding:10px 18px;background:var(--panel);border-bottom:1px solid var(--line)}
+  #museOverlay iframe{width:100%;flex:1;border:0;min-height:0}
 </style>
 </head>
 <body>
@@ -153,7 +159,7 @@
   <!-- ============ RIGHT: engine / preview / queue ============ -->
   <section class="right">
     <div class="card" id="mod-home">
-      <h3>Khung tính năng Motion Control Studio v1.2.7</h3>
+      <h3>Khung tính năng Motion Control Studio v1.2.8</h3>
       <p class="note" style="margin-top:0">Một app local cho toàn bộ quy trình của anh:
         dự án → tham chiếu → storyboard → Motion Control → duyệt đoạn 1 → đăng Reels →
         theo dõi hoa hồng. Chạy tuần tự từng video bằng Wan Animate local hoặc một
@@ -168,6 +174,7 @@
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-schedule')">Lịch đăng</button>
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-commission')">Hoa hồng</button>
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-api')">API key</button>
+        <button class="btn ghost" style="width:auto;margin:0;border-color:var(--accent2)" id="openMuse">Tài khoản Muse</button>
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-jobs')">Hàng đợi</button>
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-guide')">Hướng dẫn</button>
         <button class="btn ghost" style="width:auto;margin:0" onclick="goMod('mod-update')">Cập nhật</button>
@@ -238,6 +245,8 @@
           quản lý, chọn key chính/phụ cho từng nhà cung cấp.</p>
       </div>
       <div id="profileList" style="margin-top:14px"></div>
+      <button class="btn ghost" id="openMuseFromAPI">Mở quản lý tài khoản Muse (demo)</button>
+      <p class="note">Quản lý profile trình duyệt và quota mô phỏng riêng; không liên kết với API key hoặc render thật.</p>
     </div>
 
     <div class="card" id="mod-engine">
@@ -532,9 +541,25 @@
   </section>
 </div>
 <div class="toast" id="toast"></div>
+<dialog id="museOverlay" aria-label="Quản lý tài khoản Muse">
+  <div class="muse-overlay-bar">
+    <strong>Motion Control Studio · Tài khoản Muse</strong>
+    <button class="btn ghost" id="closeMuse" style="margin:0;width:auto;padding:8px 14px">← Quay lại Studio</button>
+  </div>
+  <iframe id="museFrame" title="Quản lý tài khoản Muse"></iframe>
+</dialog>
+
 
 <script>
 const $ = id => document.getElementById(id);
+const openMuse=()=>{
+  if(!$("museFrame").getAttribute("src")) $("museFrame").src="/assets/muse/index.html";
+  $("museOverlay").showModal();
+};
+$("openMuse").onclick=openMuse;
+$("openMuseFromAPI").onclick=openMuse;
+$("closeMuse").onclick=()=>$("museOverlay").close();
+
 const state = {
   outfitMode: "character", bgMode: "new",
   character: { id:"em-gai-1", name:"Em gái 1", note:"Nữ · 20–30 tuổi",
