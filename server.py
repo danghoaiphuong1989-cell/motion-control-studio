@@ -101,6 +101,9 @@ def apply_update_zip(data: bytes):
         src = ROOT / rel
         if src.exists():
             shutil.copytree(src, backup / rel, dirs_exist_ok=True)
+    # preserve the user's local character image (not in the public repo)
+    char_img = ROOT / "assets" / "em-gai-1.webp"
+    char_bytes = char_img.read_bytes() if char_img.exists() else None
     # write new program files
     for rel in MANAGED_FILES:
         content = read_managed(rel)
@@ -118,6 +121,9 @@ def apply_update_zip(data: bytes):
             target = ROOT / n[len(top):]
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(zf.read(n))
+    if char_bytes is not None:
+        char_img.parent.mkdir(parents=True, exist_ok=True)
+        char_img.write_bytes(char_bytes)
     return new_version
 
 def apply_update(repo, branch):
