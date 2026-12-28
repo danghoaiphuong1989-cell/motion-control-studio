@@ -1,0 +1,1 @@
+{"action":{"default_popup":"popup.html","default_title":"Motion Control Helper"},"description":"Trợ lý điền caption/bình luận đã soạn sẵn vào ô đang chọn. Không đọc cookie, không tự đăng bài.","manifest_version":3,"name":"Motion Control Helper","permissions":["activeTab","scripting","storage"],"version":"0.1.0"}
