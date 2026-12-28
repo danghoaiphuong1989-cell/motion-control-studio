@@ -70,6 +70,9 @@ if (Test-Path $py) {
       & $py -m pip install -r $req
     }
   }
+  # WanAnimatePreprocess can matplotlib nhung requirements cua no khong khai bao
+  Write-Host "Cai bo sung matplotlib cho WanAnimatePreprocess..."
+  & $py -m pip install matplotlib
 } else {
   Write-Warning "Khong thay python_embeded cua ComfyUI portable. Hay mo ComfyUI Manager de cai dependencies con thieu."
 }
